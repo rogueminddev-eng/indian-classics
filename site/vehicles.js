@@ -102,4 +102,18 @@ export const VEHICLES = {
       ['Desert sand', '#b89f74', '#a68b5e', null, '#eeede6'],
     ],
   },
+  himalayan: {
+    kind: 'bike', name: 'Himalayan 450', full: 'Royal Enfield Himalayan', years: '2023 onwards', stage: '#6b7580', ink: 'light',
+    file: 'himalayan.glb', prefix: 'himalayan-',
+    fbx: './files/himalayan-fbx.zip', blend: './files/himalayan-blend.zip',
+    tagline: 'The mountain tourer, with long-travel suspension and a 21-inch front wheel.',
+    halfLength: 1.36,
+    paints: [
+      ['Black and gold', '#17181a', '#050506', null, '#eeede6'],
+      ['Snow white', '#dcdcd6', '#d2d2ca', null, '#eeede6'],
+      ['Mountain brown', '#8a6f52', '#6e5236', null, '#eeede6'],
+      ['Slate grey', '#5d656b', '#444c52', null, '#eeede6'],
+      ['Poppy blue', '#2c6fa8', '#17568f', null, '#eeede6'],
+    ],
+  },
 }

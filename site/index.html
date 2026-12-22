@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Indian classics in 3D</title>
-<meta name="description" content="A 3D showroom of famous Indian cars. Walk around them, open the doors, change the paint, switch on the lamps and download the models free.">
+<meta name="description" content="A 3D showroom of famous Indian cars and motorcycles. Walk around them, open the doors, steer the bikes, change the paint, switch on the lamps and download the models free.">
 <link rel="canonical" href="https://rogueminddev-eng.github.io/indian-classics/">
 <meta property="og:title" content="Indian classics in 3D">
-<meta property="og:description" content="Ambassador, Padmini, Maruti 800 and Nano: orbit, repaint and download.">
+<meta property="og:description" content="Ambassador, Padmini, Maruti 800, Nano, Omni and the Royal Enfield Bullet: orbit, repaint and download.">
 <meta property="og:image" content="https://rogueminddev-eng.github.io/indian-classics/padmini-front-left.jpg">
 <link rel="icon" href="thumb-ambassador.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -129,10 +129,15 @@ figcaption{font-size:13px;color:var(--dim);margin-top:6px}
   .controls{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}
   .views{grid-column:1/-1;grid-row:2}.views button{flex:1}
 }
-@media (max-width:640px){
-  header{gap:8px}.brand span{display:none}
+@media (max-width:860px){
   nav button{padding:0;width:44px}nav button span{display:none}
-  .kinds button{padding:0 16px}
+}
+@media (max-width:640px){
+  header{gap:8px}.brand{white-space:normal;line-height:1.1;font-size:17px;max-width:4.6em}
+  .kinds button{padding:0 clamp(9px,4vw - 1px,16px)}
+}
+@media (max-width:359px){header{grid-template-columns:minmax(0,1fr) auto auto}}
+@media (max-width:640px){
   header.solo{grid-template-columns:1fr auto}.solo nav{grid-column:2}
   .controls{grid-template-columns:minmax(0,1fr)}.views{grid-row:auto}
   .paint{justify-content:space-between;flex-wrap:nowrap}#paints button{width:36px;height:36px}
@@ -160,7 +165,7 @@ figcaption{font-size:13px;color:var(--dim);margin-top:6px}
     <div class="name"><h1 id="car-name">Ambassador</h1></div>
     <canvas id="view" tabindex="0"></canvas>
     <header>
-      <a class="brand" href="https://github.com/SamG-Coder/BlenderCLI" rel="noopener" title="Made with BlenderCLI">Indian&nbsp;classics</a>
+      <a class="brand" href="https://github.com/SamG-Coder/BlenderCLI" rel="noopener" title="Made with BlenderCLI">Indian classics</a>
       <div class="kinds" id="kinds" role="group" aria-label="Vehicle type" hidden><button type="button" data-kind="car">Cars</button><button type="button" data-kind="bike">Bikes</button></div>
       <nav><button id="open-notes" type="button" aria-label="Build notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg><span>Build notes</span></button><button id="open-get" type="button" aria-label="Download model"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg><span>Download</span></button></nav>
     </header>
@@ -183,7 +188,7 @@ figcaption{font-size:13px;color:var(--dim);margin-top:6px}
         <button type="button" data-view="front" aria-pressed="true">Front ¾</button><button type="button" data-view="side" aria-pressed="false">Side</button><button type="button" data-view="rear" aria-pressed="false">Rear ¾</button><button type="button" data-view="top" aria-pressed="false">Top</button>
       </div>
       <div class="actions">
-        <button id="doors" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9l6-7h10v16zM4 11h16m-6 3h3"/></svg><span id="move-name">Doors</span></button>
+        <button id="doors" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="move-icon" d="M4 20v-9l6-7h10v16zM4 11h16m-6 3h3"/></svg><span id="move-name">Doors</span></button>
         <button id="night" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500z"/></svg>Lights</button>
         <button id="spin" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13a9 9 0 1 0 2.8-7.5L3 8m0-5v5h5"/></svg>Turn</button>
       </div>
@@ -209,6 +214,8 @@ figcaption{font-size:13px;color:var(--dim);margin-top:6px}
     <p data-for="padmini" hidden>The Padmini’s body is the same kind of smooth distance field, fitted to its published size (3.93 m long over the overriders, 1.46 m wide, 1.47 m tall, 2.34 m wheelbase) and to photographs. The current shape comes from a second, independent measurement: 21 points on the car, such as lamp centres, handles, door lines and glass corners, were marked in seven photos and solved together with the seven cameras, without looking at the model. That showed the cabin was right but the rest was not: the nose and tail were 6 to 10 cm too wide on each side, the lamps too far out, the line between the doors 8 cm too far back, the bumpers too high and too square. All of these were rebuilt. Two photos were kept out of the solve as a test, and points on them now land within 12 to 14 mm of the model at the median, against 26 to 28 mm before. The shape: slab sides with a crisp crease that falls gently towards the tail, wings that draw in to round headlamps on either side of an egg-crate grille, flared wheel arches, a flat roof over a wrap-round screen and backlight, front vent windows, louvred C-pillars, and rear wings that end in low fins carrying slim upright tail lamps. BlenderCLI added the four hinged doors, bright window mouldings, wrap-round bumpers with chrome horns, the side strip in four pieces that swing with the doors, slotted steel wheels with domed caps, capsule indicators and round side repeaters, a pair of torpedo lamps beside the rear plate, the “Premier” script, yellow commercial plates, round door mirrors, the fuel flap, a bench-seat cabin with right-hand drive, and checked that every door and wheel clears. Some of the photos show the Italian Fiat 1100 D, which shares this body but differs in bumper and lamp details; the Indian cars were followed where they differ. The taxi’s yellow roof is its own panel, so every other paint simply colours it with the body.</p>
     <p data-for="maruti" hidden>This is the boxy, square-lamp Maruti 800 built from 1986 to the late 1990s. Its width, height, wheelbase and track follow the published figures. The rest was measured from six photographs of that body: the same points were marked on each one, and the cameras and the car’s real shape were solved together without using the model. That corrected an earlier version which had mixed in photos of the later car with wrap-around lamps. The doors moved 5 to 7 cm forward, the headlamps came down about 4 cm, the side marker moved to its place ahead of the front wheel, and the bonnet now slopes down and dips between the lamps to the grille. On a seventh photograph, kept out of the measuring, 16 points on the model land 14 mm from the real ones on average, mostly around the front. The model is 3.35 m long against the published 3.335 m. The tail is the least certain part, because only one photograph shows it well. BlenderCLI added the four hinged doors, the black plastic bumpers with their groove and slanted ends, the lamps, wheels, mirrors, mudflaps and a right-hand-drive cabin, and checked that every door and wheel clears. The tailgate is fixed, with its shut lines drawn on.</p>
     <p data-for="nano" hidden>This is the original Tata Nano, the body built from 2008 to 2014. Its wheelbase, track and overall size follow the published figures. The shape was measured from photographs of five different cars, seen from the front, rear, side and above: the same points were marked on each photo, and the cameras and the car’s real shape were solved together without using the model. The windows, lamps, door lines and bumper openings were then traced from those photos on to the body. On a sixth photograph, kept out of the measuring, half of the 16 checked points on the model land within 12 mm of the real ones; the worst, on the waistline at the centre pillar, is 35 mm off. The roof is about 2 cm lower than the published height, which is where the photographs put it. BlenderCLI added the four hinged doors, the three-bolt wheels, the lamps, badges, single wiper, engine air intakes, honeycomb rear panel and a right-hand-drive cabin, and checked that every door and wheel clears. Like many early cars, it has a mirror on the driver’s side only. The bonnet and tailgate are fixed.</p>
+    <p data-for="omni" hidden>This is the Maruti Omni with the grey nose panel and plastic bumpers, the shape sold from 1998. Its width, height, wheelbase and track follow the published figures. The shape was measured from six photographs: the same points were marked on each one, and the cameras and the van’s real shape were solved together without using the model. The windows, lamps, door lines and side mouldings were then traced from those photos on to the body. On a seventh photograph, kept out of the measuring, half of the 23 checked points on the finished model land within 14 mm of the real ones; the worst, at the front wheel hub, is 51 mm off. The model is 3.35 m long against the published 3.37 m, which is where the photographs put it. BlenderCLI added the two hinged front doors, the two rear doors that move out and slide back, the steel wheels, lamps, badges, mudflaps and a right-hand-drive cabin with two rows of seats, and checked that every door and wheel clears. The tailgate is fixed.</p>
+    <p data-for="bullet" hidden>This is the classic cast-iron Bullet 350 with the long dual seat, chrome tank panels and the lamp cowl that joins the headlamp to the forks. Its wheelbase and tyre size follow the published figures. The shape was measured from photographs of three different Bullets, seen from both sides: thirty shared points and the known circles of the tyres were used to solve the cameras, the handlebar angle in each photo and the bike’s real shape together. The tank, seat, side boxes, mudguards, exhaust and engine covers were then traced from the clearest side view. A fourth photograph, of a later Bullet with alloy wheels, was used as a check. It showed that the cylinder sat too high, which was corrected, and half of the 23 points compared are now within 18 mm; the worst, at the back of the tank, is 39 mm off. Widths are the least certain part, because no straight-on front photo was available. BlenderCLI added the forty-spoke wheels, frame, forks, shock absorbers, chain, controls, cables and lamps, then turned the bars from lock to lock to check that nothing touches. It has the older arrangement of gear pedal on the right and brake on the left.</p>
     <div class="shots" role="group" aria-label="Render angle"><button type="button" data-shot="front-left" aria-pressed="true">Front ¾</button><button type="button" data-shot="rear-right" aria-pressed="false">Rear ¾</button></div>
     <figure><img id="shot" alt="Cycles render of the car"><figcaption>BlenderCLI · Cycles render of the same model you can orbit</figcaption></figure>
 
@@ -218,14 +225,14 @@ figcaption{font-size:13px;color:var(--dim);margin-top:6px}
 
     <h3>How it was made</h3>
     <ol class="steps">
-      <li><strong>Shape</strong><span>Signed-distance field in NumPy: wings, bonnet, cabin, arches, window and door cuts.</span></li>
-      <li><strong>Assemble</strong><span>BlenderCLI loads the panels, adds trim, cabin and pivots, and decimates for the web.</span></li>
-      <li><strong>Check</strong><span>bl_shape sweeps every door through 65° and spins the wheels against the body.</span></li>
+      <li><strong>Shape</strong><span data-kind-only="car">Signed-distance field in NumPy: wings, bonnet, cabin, arches, window and door cuts.</span><span data-kind-only="bike" hidden>Signed-distance field in NumPy: tank, seat, lamp cowl, side boxes, crankcase and engine covers.</span></li>
+      <li><strong>Assemble</strong><span data-kind-only="car">BlenderCLI loads the panels, adds trim, cabin and pivots, and decimates for the web.</span><span data-kind-only="bike" hidden>BlenderCLI adds the frame, forks, spoked wheels, exhaust, chain, controls and the steering pivot.</span></li>
+      <li><strong>Check</strong><span data-kind-only="car">Every door is moved through its full travel and the wheels are spun against the body.</span><span data-kind-only="bike" hidden>The handlebars are turned from lock to lock and the wheels spun, looking for anything that touches.</span></li>
     </ol>
     <div class="figures" id="figures"></div>
-    <p class="small">An unofficial study for learning, not a factory model. It is not connected with the carmakers. Curves are matched to photographs, not taken from factory drawings; the plate lettering is made up; panel depths and hidden structure are inferred, and the ground shadow is computed from the closed car, so it stays put when the doors open.</p>
+    <p class="small">An unofficial study for learning, not a factory model. It is not connected with the makers. Curves are matched to photographs, not taken from factory drawings; the plate lettering is made up; panel depths and hidden structure are inferred, and the ground shadow is computed once, so it stays put when the doors open or the bars turn.</p>
   </div>
 </dialog>
-<script type="module" src="./app.js?v=2"></script>
+<script type="module" src="./app.js?v=3"></script>
 </body>
 </html>

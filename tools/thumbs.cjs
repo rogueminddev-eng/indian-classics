@@ -28,7 +28,7 @@ const server = http.createServer((q, r) => {
         if (/ roof paint$/.test(n)) o.material.color.set(v.paints[0][3] ?? v.paints[0][2]); else if (/ paint$/.test(n)) o.material.color.set(v.paints[0][2])
         if (n === 'Glass') { Object.assign(o.material, {transmission: 0, transparent: true, opacity: .5}); o.material.color.set('#3f4b49') } })
       s.add(m)
-      const w = v.kind === 'bike' ? 2.35 : 4.8, h = w * 156 / 396, box = new THREE.Box3().setFromObject(m), mid = (box.min.x + box.max.x) / 2
+      const w = v.kind === 'bike' ? 3.2 : 4.8, h = w * 156 / 396, box = new THREE.Box3().setFromObject(m), mid = (box.min.x + box.max.x) / 2
       const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h - .02, -.02, .1, 30); cam.position.set(mid, 0, 10)
       g.render(s, cam); out[id] = canvas.toDataURL('image/png')
     }

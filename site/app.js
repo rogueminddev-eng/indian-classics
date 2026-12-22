@@ -122,7 +122,9 @@ function showText() {
   // Room for the name in letter widths, so short names do not grow taller than the stage.
   st.setProperty('--n', Math.max(5, c.name.length))
   $('#move-name').textContent = c.kind === 'bike' ? 'Steer' : 'Doors'
+  $('#move-icon').setAttribute('d', c.kind === 'bike' ? 'M3 8h4l3 3h4l3-3h4M12 11v9m-3 0h6' : 'M4 20v-9l6-7h10v16zM4 11h16m-6 3h3')
   for (const el of $$('[data-for]')) el.hidden = el.dataset.for !== carId
+  for (const el of $$('[data-kind-only]')) el.hidden = el.dataset.kindOnly !== c.kind
   for (const el of $$('.car-name')) el.textContent = c.name
   canvas.setAttribute('aria-label', `3D view of the ${c.name}. Drag or use the arrow keys to orbit, scroll or press plus and minus to zoom, Home to reset.`)
   $('#fallback img').alt = `Cycles render of the ${c.name} from the front left`
@@ -321,7 +323,8 @@ async function start() {
       return c
     })
   }
-  function addLamps(rig, root) {
+  function addLamps(rig, root, steering) {
+    const beams = []
     for (const [name, sign, mat, size] of [[/^Headlamp glass$/, 1, lampGlow, .75], [/^Tail lamp$/, -1, tailGlow, .5]])
       for (const at of lampsOf(root, name, sign)) {
         const s = new THREE.Sprite(mat)
@@ -330,12 +333,16 @@ async function start() {
         s.renderOrder = 5
         rig.add(s)
         if (sign < 0) continue
+        // A motorcycle's lamp turns with its bars.
+        if (steering) steering.attach(s)
         const beam = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.4).translate(2.1, 0, 0), beamMaterial)
         beam.rotation.x = -Math.PI / 2
         beam.position.set(at.x, .003, at.z)
         beam.renderOrder = -1
         rig.add(beam)
+        if (steering) beams.push([beam, beam.position.clone()])
       }
+    return beams
   }
 
   // Contact shadow computed from the same distance field as each body.
@@ -433,16 +440,20 @@ async function start() {
             break
         }
       })
-      // Moving parts: each turns about the vertical axis by its angle in degrees when opened.
+      // Moving parts: each turns about the vertical axis by its angle in degrees when opened,
+      // or, for a sliding door, moves out and then back by [metres back, metres out].
       const find = n => gltf.scene.getObjectByName(n.replaceAll(' ', '_')) ?? gltf.scene.getObjectByName(n)
       out.moves = c.kind === 'bike' ? [[find('Steering pivot'), 28]]
-        : (c.doors ?? ['FL', 'FR', 'RL', 'RR']).map(n => [find(`Door ${n} hinge`), n[1] === 'L' ? -62 : 62])
+        : (c.doors ?? ['FL', 'FR', 'RL', 'RR']).map(n => [find(`Door ${n} hinge`), c.slide && n[0] === 'R' ? [c.slide[0], n[1] === 'L' ? c.slide[1] : -c.slide[1]] : n[1] === 'L' ? -62 : 62])
       out.wheels = (c.kind === 'bike' ? ['F', 'R'] : ['FL', 'FR', 'RL', 'RR']).map(n => find(`Axle ${n}`))
       if (!out.paint || out.moves.some(m => !m[0]) || out.wheels.some(w => !w)) throw Error(`The ${c.name} model is missing its paint or moving parts.`)
-      for (const o of [...out.moves.map(m => m[0]), ...out.wheels]) o.userData.rest = o.quaternion.toArray()
+      for (const o of [...out.moves.map(m => m[0]), ...out.wheels]) { o.userData.rest = o.quaternion.toArray(); o.userData.home = o.position.clone() }
+      // Each wheel's rolling radius is its axle's height above the road.
+      gltf.scene.updateMatrixWorld(true)
+      for (const w of out.wheels) w.userData.radius = Math.max(.2, w.getWorldPosition(new THREE.Vector3()).y)
       out.rig = new THREE.Group()
       out.rig.add(gltf.scene)
-      addLamps(out.rig, gltf.scene)
+      out.beams = addLamps(out.rig, gltf.scene, c.kind === 'bike' ? find('Steering pivot') : null)
       return out
     })
   }
@@ -457,13 +468,25 @@ async function start() {
   const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), turnBy = new THREE.Quaternion()
   function setDoors(c, p) {
     const f = THREE.MathUtils.smootherstep(p, 0, 1)
-    for (const [o, deg] of c.moves) o.quaternion.fromArray(o.userData.rest).multiply(turnBy.setFromAxisAngle(o.userData.axis ?? Y, rad(deg) * f))
+    for (const [o, deg] of c.moves) {
+      if (Array.isArray(deg)) {
+        // The door first swings clear of the body side, then runs back along its rail.
+        const out = THREE.MathUtils.smoothstep(p, 0, .3), back = THREE.MathUtils.smootherstep(p, .2, 1)
+        o.position.set(o.userData.home.x - deg[0] * back, o.userData.home.y, o.userData.home.z - deg[1] * out)
+      } else o.quaternion.fromArray(o.userData.rest).multiply(turnBy.setFromAxisAngle(o.userData.axis ?? Y, rad(deg) * f))
+    }
+    // Keep the pool of light flat on the road while the bars turn.
+    for (const [beam, home] of c.beams) {
+      const pivot = c.moves[0][0].userData.home, a = rad(c.moves[0][1]) * f
+      beam.rotation.z = a
+      beam.position.copy(home).sub(pivot).applyAxisAngle(Y, a).add(pivot).setY(home.y)
+    }
   }
   // Put a vehicle x metres along the road, wheels turned to match, nose tipped by the brakes.
   function drive(c, x, dip = 0) {
     c.rig.position.x = x
     c.model.rotation.z = dip
-    for (const w of c.wheels) w.quaternion.fromArray(w.userData.rest).premultiply(turnBy.setFromAxisAngle(Z, -x / Math.max(.2, w.position.y)))
+    for (const w of c.wheels) w.quaternion.fromArray(w.userData.rest).premultiply(turnBy.setFromAxisAngle(Z, -x / w.userData.radius))
   }
 
   // Lights fade between day (0) and night (1).
@@ -496,7 +519,7 @@ async function start() {
     camera.fov = portrait ? 30 : 24
     camera.updateProjectionMatrix()
     const v = rad(camera.fov) / 2, hf = Math.atan(Math.tan(v) * camera.aspect)
-    const next = Math.max(car().halfLength / Math.tan(hf) / (portrait ? .96 : .82), 1.0 / Math.tan(v) / .5)
+    const next = Math.max(car().halfLength / Math.tan(hf) / (portrait ? .96 : .82), (car().kind === 'bike' ? .7 : 1.0) / Math.tan(v) / .5)
     const ratio = controls.getDistance() / base
     base = next
     controls.minDistance = base * .34

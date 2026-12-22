@@ -1,6 +1,7 @@
 // Every vehicle in the garage, in strip order. To add one: put its entry here and its files beside the page.
 // kind is 'car' or 'bike'; stage is the backdrop colour and ink the text on it ('light' or 'dark').
 // file is the web model; fbx and blend are ZIP archives for download.
+// slide is how far sliding rear doors run: [metres back, metres out]. Bikes steer instead of opening doors.
 // A paint is [label, swatch, body colour, roof colour, plate colour]; roof and plate are optional.
 export const VEHICLES = {
   ambassador: {
@@ -57,6 +58,34 @@ export const VEHICLES = {
       ['Lunar silver', '#b8bbbd', '#a9adb0', null, '#eeede6'],
       ['Summer blue', '#a9c8dc', '#93b9d2', null, '#eeede6'],
       ['Racing red', '#b3191e', '#97121a', null, '#eeede6'],
+    ],
+  },
+  omni: {
+    kind: 'car', name: 'Omni', full: 'Maruti Omni', hindi: 'ओमनी', years: '1984 – 2019', stage: '#5b6f9e', ink: 'light',
+    file: 'omni.glb', prefix: 'omni-', slide: [.78, .052],
+    fbx: './files/omni-fbx.zip', blend: './files/omni-blend.zip',
+    tagline: 'The sliding-door van that was school bus, ambulance and shop on wheels.',
+    halfLength: 2.1,
+    paints: [
+      ['Superior white', '#efeee9', '#e4e2db', '#e4e2db', '#eeede6'],
+      ['Silky silver', '#b8bbbd', '#a9adb0', '#a9adb0', '#eeede6'],
+      ['Bright red', '#b3191e', '#97121a', '#97121a', '#eeede6'],
+      ['Pearl blue', '#4f6f9a', '#3c5c88', '#3c5c88', '#eeede6'],
+      ['Forest green', '#24503f', '#173c2e', '#173c2e', '#eeede6'],
+    ],
+  },
+  bullet: {
+    kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', hindi: 'बुलेट', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
+    file: 'bullet.glb', prefix: 'bullet-',
+    fbx: './files/bullet-fbx.zip', blend: './files/bullet-blend.zip',
+    tagline: 'The thumping cast-iron single, built in Madras for over fifty years.',
+    halfLength: 1.32,
+    paints: [
+      ['Classic black', '#17181a', '#050506', null, '#eeede6'],
+      ['Bullet red', '#a01a1c', '#84080c', null, '#eeede6'],
+      ['Army green', '#4c5138', '#363b24', null, '#eeede6'],
+      ['Royal blue', '#1f3d73', '#122c5c', null, '#eeede6'],
+      ['Silver grey', '#a9adb0', '#9b9fa3', null, '#eeede6'],
     ],
   },
 }

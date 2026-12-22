@@ -1,0 +1,47 @@
+{
+ "dimensions": [
+  {
+   "label": "Length",
+   "model": 2.149,
+   "real": 2.16
+  },
+  {
+   "label": "Width",
+   "model": 0.796,
+   "real": 0.79
+  },
+  {
+   "label": "Height",
+   "model": 1.095,
+   "real": 1.09
+  },
+  {
+   "label": "Wheelbase",
+   "model": 1.37,
+   "real": 1.37
+  },
+  {
+   "label": "Tyre size",
+   "model": 0.644,
+   "real": 0.645
+  }
+ ],
+ "figures": [
+  {
+   "value": "0.57 M",
+   "label": "triangles in the web model"
+  },
+  {
+   "value": "9 of 9",
+   "label": "handlebar positions clear, lock to lock"
+  },
+  {
+   "value": "72",
+   "label": "separate spokes in two wheels"
+  },
+  {
+   "value": "256",
+   "label": "named parts"
+  }
+ ]
+}

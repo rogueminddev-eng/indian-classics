@@ -88,4 +88,18 @@ export const VEHICLES = {
       ['Silver grey', '#a9adb0', '#9b9fa3', null, '#eeede6'],
     ],
   },
+  classic: {
+    kind: 'bike', name: 'Classic 350', full: 'Royal Enfield Classic', years: '2009 – 2020', stage: '#7d6a4f', ink: 'light',
+    file: 'classic.glb', prefix: 'classic-',
+    fbx: './files/classic-fbx.zip', blend: './files/classic-blend.zip',
+    tagline: 'The post-war look, reborn with a sprung saddle and discs at both ends.',
+    halfLength: 1.32,
+    paints: [
+      ['Classic maroon', '#7a1320', '#5c0711', null, '#eeede6'],
+      ['Classic black', '#17181a', '#050506', null, '#eeede6'],
+      ['Lagoon blue', '#1b7f86', '#0d6a72', null, '#eeede6'],
+      ['Ash grey', '#8d9091', '#7d8183', null, '#eeede6'],
+      ['Desert sand', '#b89f74', '#a68b5e', null, '#eeede6'],
+    ],
+  },
 }

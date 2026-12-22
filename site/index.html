@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indian classics in 3D</title>
+<meta name="description" content="A 3D showroom of famous Indian cars. Walk around them, open the doors, change the paint, switch on the lamps and download the models free.">
+<link rel="canonical" href="https://rogueminddev-eng.github.io/indian-classics/">
+<meta property="og:title" content="Indian classics in 3D">
+<meta property="og:description" content="Ambassador, Padmini, Maruti 800 and Nano: orbit, repaint and download.">
+<meta property="og:image" content="https://rogueminddev-eng.github.io/indian-classics/padmini-front-left.jpg">
+<link rel="icon" href="thumb-ambassador.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@600&display=swap">
+<style>
+@property --stage{syntax:"<color>";inherits:true;initial-value:#2f7357}
+@property --ink{syntax:"<color>";inherits:true;initial-value:#fffdf6}
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf5,#151716);--text:light-dark(#171a19,#f0eee6);--dim:light-dark(#5a605d,#a6aca8);
+  --edge:light-dark(#171a1922,#f0eee622);--panel:light-dark(#fbfaf5,#1b1e1d);--bg2:light-dark(#eceae1,#262a28);--on:light-dark(#171a19,#f0eee6);--off:light-dark(#fbfaf5,#151716);--mark:#d8402c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.45 "Anek Latin",system-ui,sans-serif;overflow:hidden}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+main{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.stage{--c:light-dark(var(--hue),color-mix(in oklab,var(--hue) 58%,#0c0e0d));--stage:var(--c);--ink:light-dark(var(--type),#fffdf6);position:relative;overflow:hidden;isolation:isolate;color:var(--ink);transition:--stage .9s,--ink .5s;
+  background:linear-gradient(var(--stage) 0 66%,color-mix(in oklab,var(--stage),#000 13%) 66%)}
+.night .stage{--stage:color-mix(in oklab,var(--hue) 20%,#07090a);--ink:#fffdf6}
+#view{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;cursor:grab;outline-offset:-4px}
+#view:active{cursor:grabbing}
+.name{position:absolute;inset:0;z-index:0;display:grid;place-items:start center;padding-top:clamp(64px,11vh,112px);pointer-events:none}
+h1{margin:0;font-size:min(calc(118vw / var(--n)),27vh);line-height:.86;font-weight:800;font-stretch:125%;letter-spacing:-.03em;white-space:nowrap}
+.swap h1,.swap .about{opacity:0;transform:translateX(-6vw)}
+h1,.about{transition:opacity .35s,transform .6s cubic-bezier(.2,.8,.2,1)}
+header{position:absolute;z-index:3;inset:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:12px clamp(16px,3vw,40px)}
+.brand{font-weight:750;font-size:19px;text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;justify-self:start}
+.kinds,.views{display:flex;padding:3px;border-radius:25px}
+.kinds{grid-column:2;border:1.5px solid currentColor}
+.kinds button{min-height:40px;padding:0 22px;border-radius:20px;font-weight:700}
+.kinds button[aria-pressed=true]{background:var(--ink);color:var(--stage)}
+nav{grid-column:3;justify-self:end;display:flex;gap:6px}
+nav button{min-height:44px;padding:0 16px;border-radius:22px;font-weight:700;white-space:nowrap;border:1.5px solid transparent}
+nav button:hover{border-color:currentColor}
+#open-get{background:var(--ink);color:var(--stage)}
+.about{position:absolute;z-index:2;left:clamp(16px,3vw,40px);bottom:16px;max-width:20rem;pointer-events:none}
+.about b{display:block;font:600 24px/1.2 "Anek Devanagari","Anek Latin",sans-serif}
+.about span{font-weight:700}
+.about p{margin:2px 0 0;line-height:1.35}
+.tools{position:absolute;z-index:2;right:clamp(16px,3vw,40px);bottom:16px;display:flex;gap:6px}
+.tools button{width:44px;height:44px;border-radius:50%;border:1.5px solid currentColor}
+.tools button:hover{background:var(--ink);color:var(--stage)}
+#loading{position:absolute;z-index:2;left:50%;top:60%;transform:translate(-50%,-50%);text-align:center;font-weight:650}
+#loading .bar{width:220px;height:4px;background:color-mix(in srgb,currentColor 25%,transparent);margin:10px auto 0;border-radius:2px;overflow:hidden}
+#loading .bar i{display:block;height:100%;width:0;background:currentColor;transition:width .2s}
+#toast{position:absolute;z-index:4;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--stage);padding:10px 18px;border-radius:22px;font-weight:650;width:max-content;max-width:92%}
+#fallback{position:absolute;z-index:2;left:50%;bottom:4vh;transform:translateX(-50%);width:min(92%,70vh,900px);text-align:center}
+#fallback img{width:100%;border-radius:10px;display:block}
+#fallback p{margin:10px 0 0;font-size:15px}
+#fallback button{text-decoration:underline;font-weight:700;min-height:44px}
+.fallen .about{display:none}
+footer{background:var(--bg);padding:12px 0 10px}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:0 clamp(16px,3vw,40px)}
+.paint{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#paint-name{font-size:15px;font-weight:650}
+#paints{display:flex;gap:4px}
+#paints button{width:40px;height:40px;border-radius:50%;padding:4px;border:2px solid transparent}
+#paints button::after{content:"";width:100%;height:100%;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 1px light-dark(#0003,#fff5)}
+#paints button[aria-pressed=true]{border-color:var(--text)}
+.views{background:var(--bg2)}
+.views button{min-height:40px;padding:0 clamp(10px,1.4vw,20px);border-radius:20px;font-weight:650;white-space:nowrap}
+.views button[aria-pressed=true],.actions button[aria-pressed=true]{background:var(--on);color:var(--off)}
+.actions{justify-self:end;display:flex;gap:6px}
+.actions button{min-height:44px;padding:0 15px;border-radius:22px;border:1.5px solid var(--edge);font-weight:650;white-space:nowrap}
+.actions button:hover{border-color:var(--text)}
+body:not(.ready) .live{visibility:hidden}
+#garage{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;margin-top:10px;padding:0 clamp(16px,3vw,40px) 4px;scrollbar-width:thin}
+#garage::before,#garage::after{content:"";margin:auto}
+#garage button{flex:none;width:148px;scroll-snap-align:center;flex-direction:column;gap:0;padding:4px 6px 6px;border-radius:12px;font-weight:650;font-size:15px;border:2px solid transparent}
+#garage img{width:132px;height:52px;object-fit:contain;object-position:bottom;transition:transform .3s}
+#garage button:hover img{transform:translateX(5px)}
+#garage button[aria-selected=true]{background:var(--bg2);border-color:var(--text)}
+dialog{width:min(880px,94vw);max-height:90dvh;padding:0;border:0;border-radius:20px;background:var(--panel);color:var(--text);overscroll-behavior:contain}
+dialog::backdrop{background:#0b0d0e99;backdrop-filter:blur(4px)}
+.sheet{padding:clamp(20px,4vw,44px)}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sheet-top button{width:44px;height:44px;border-radius:50%;border:1px solid var(--edge)}
+h2{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:800;font-stretch:118%}
+h3{margin:30px 0 12px;font-size:19px;font-weight:750}
+.sheet p{margin:12px 0 0;color:var(--dim);max-width:68ch}
+.shots{display:flex;gap:4px;margin:20px 0 10px}
+.shots button{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--edge);font-weight:650}
+.shots button[aria-pressed=true]{background:var(--mark);color:#fff;border-color:transparent}
+figure{margin:0}
+figure img{display:block;width:100%;aspect-ratio:2;border-radius:12px;background:var(--bg2);object-fit:cover}
+figcaption{font-size:13px;color:var(--dim);margin-top:6px}
+.bars{display:grid;gap:12px}
+.bar-row{display:grid;grid-template-columns:7.5rem minmax(0,1fr) 9.5rem;gap:12px;align-items:center;font-size:15px}
+.track{height:10px;border-radius:5px;background:var(--edge);position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--text)}
+.track b{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--mark)}
+.bar-row span:last-child{font-variant-numeric:tabular-nums;color:var(--dim);text-align:right}
+.legend{font-size:13px;color:var(--dim);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:6px;border-radius:3px;background:var(--text);margin-right:6px;vertical-align:middle}
+.legend b{display:inline-block;width:3px;height:12px;background:var(--mark);margin:0 6px 0 14px;vertical-align:middle}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.steps li{border-top:3px solid var(--text);padding-top:10px}
+.steps strong{display:block;font-size:16px}
+.steps span{color:var(--dim);font-size:15px}
+.figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:8px}
+.figures div{border-left:3px solid var(--mark);padding-left:10px}
+.figures strong{display:block;font-size:26px;font-weight:800;font-stretch:112%;line-height:1.1}
+.figures span{font-size:13px;color:var(--dim)}
+.small{font-size:14px;border-top:1px solid var(--edge);padding-top:14px;margin-top:26px!important}
+
+#formats{list-style:none;margin:18px 0 0;padding:0}
+#formats li{display:grid;grid-template-columns:6.5rem minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--edge)}
+#formats strong{font-size:22px;font-weight:800;font-stretch:112%}
+#formats span{color:var(--dim);font-size:15px;line-height:1.35}
+#formats button{min-height:44px;min-width:118px;padding:0 18px;border-radius:22px;background:var(--on);color:var(--off);font-weight:700}
+#formats button:disabled{opacity:.4;cursor:default}
+#get-status{min-height:1.5em;font-weight:650;color:var(--text)!important}
+@media (max-width:1100px){
+  .controls{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}
+  .views{grid-column:1/-1;grid-row:2}.views button{flex:1}
+}
+@media (max-width:640px){
+  header{gap:8px}.brand span{display:none}
+  nav button{padding:0;width:44px}nav button span{display:none}
+  .kinds button{padding:0 16px}
+  header.solo{grid-template-columns:1fr auto}.solo nav{grid-column:2}
+  .controls{grid-template-columns:minmax(0,1fr)}.views{grid-row:auto}
+  .paint{justify-content:space-between;flex-wrap:nowrap}#paints button{width:36px;height:36px}
+  .actions{justify-self:stretch}.actions button{flex:1;padding:0 6px}
+  .about p{display:none}.about b{font-size:20px}
+  #garage{margin-top:6px}#garage button{width:112px}#garage img{width:100px;height:40px}
+  .bar-row{grid-template-columns:5.2rem minmax(0,1fr)}.bar-row span:last-child{grid-column:1/-1;text-align:left;margin-top:-6px}
+  .steps,.figures{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #formats li{grid-template-columns:minmax(0,1fr) auto}#formats li span{grid-column:1/-1;grid-row:2}
+}
+@media (max-height:560px) and (orientation:landscape){
+  header{padding-top:4px;padding-bottom:4px}.name{padding-top:46px}
+  .about p,#paint-name{display:none}
+  footer{padding:6px 0 4px}
+  .controls{grid-template-columns:auto minmax(0,1fr) auto;gap:8px}.views{grid-column:auto;grid-row:auto}
+  .controls button{font-size:14px}.actions svg{display:none}.actions button{padding:0 10px}
+  #garage{margin-top:4px;padding-bottom:0}#garage button{width:auto;padding:2px 12px;min-height:40px;font-size:14px}#garage img{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="stage" id="stage" aria-label="Showroom">
+    <div class="name"><h1 id="car-name">Ambassador</h1></div>
+    <canvas id="view" tabindex="0"></canvas>
+    <header>
+      <a class="brand" href="https://github.com/SamG-Coder/BlenderCLI" rel="noopener" title="Made with BlenderCLI">Indian&nbsp;classics</a>
+      <div class="kinds" id="kinds" role="group" aria-label="Vehicle type" hidden><button type="button" data-kind="car">Cars</button><button type="button" data-kind="bike">Bikes</button></div>
+      <nav><button id="open-notes" type="button" aria-label="Build notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg><span>Build notes</span></button><button id="open-get" type="button" aria-label="Download model"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg><span>Download</span></button></nav>
+    </header>
+    <div class="about"><b id="hindi" lang="hi"></b><span id="years"></span><p id="tagline"></p></div>
+    <div id="loading"><span id="load-text">Loading</span><div class="bar"><i id="load-bar"></i></div></div>
+    <span id="load-status" role="status" class="sr"></span>
+    <div id="toast" role="alert" hidden></div>
+    <div id="fallback" hidden><img alt=""><p><span id="why"></span> <button id="retry" type="button">Try again</button></p></div>
+    <div class="tools live" role="group" aria-label="Camera tools">
+      <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="reset" type="button" aria-label="Reset view" title="Reset view (Home)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.2 10a8 8 0 1 1 .5 6"/></svg></button>
+      <button id="full" type="button" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    </div>
+  </section>
+  <footer>
+    <div class="controls live">
+      <div class="paint" role="group" aria-label="Paint"><div id="paints"></div><div id="paint-name" aria-live="polite"></div></div>
+      <div class="views" role="group" aria-label="Camera views">
+        <button type="button" data-view="front" aria-pressed="true">Front ¾</button><button type="button" data-view="side" aria-pressed="false">Side</button><button type="button" data-view="rear" aria-pressed="false">Rear ¾</button><button type="button" data-view="top" aria-pressed="false">Top</button>
+      </div>
+      <div class="actions">
+        <button id="doors" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9l6-7h10v16zM4 11h16m-6 3h3"/></svg><span id="move-name">Doors</span></button>
+        <button id="night" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500z"/></svg>Lights</button>
+        <button id="spin" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13a9 9 0 1 0 2.8-7.5L3 8m0-5v5h5"/></svg>Turn</button>
+      </div>
+    </div>
+    <div id="garage" role="tablist" aria-label="Garage"></div>
+  </footer>
+</main>
+
+<dialog id="get" aria-labelledby="get-title">
+  <div class="sheet">
+    <div class="sheet-top"><h2 id="get-title">Download the <span class="car-name"></span></h2><button type="button" data-close aria-label="Close downloads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p id="get-intro">Life-size models. GLB and OBJ come in the paint you have chosen, now <b id="get-paint"></b>.</p>
+    <ul id="formats"></ul>
+    <p id="get-status" role="status"></p>
+    <p class="small">Free to study, render and modify. An unofficial model that is not connected with the maker; the names and badges belong to their owners.</p>
+  </div>
+</dialog>
+
+<dialog id="notes" aria-labelledby="notes-title">
+  <div class="sheet">
+    <div class="sheet-top"><h2 id="notes-title">Build notes</h2><button type="button" data-close aria-label="Close build notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p data-for="ambassador">The body is one smooth distance field fitted to the Ambassador’s published size and checked against photographs, with the nose and tail lengths measured off a side-on shot and the front checked from a camera matched to a museum photo: the high domed bonnet that rolls down into a beak over the grille, chrome-bucket headlamps set back under hooded wing nacelles, the broad arched egg-crate grille, the arched roof over a tall glasshouse with front vent windows, wheels set forward under a long boot, and rear wings that rise as hips and end in low fins behind the boot lid, carrying tall pill-shaped tail lamps. The paint is shaded with the field’s exact surface normals, the mesh is cut cleanly along every seam and trim line, and the bumpers, grille and mouldings are each swept as one continuous piece, so the body reads smooth up close. BlenderCLI turned the panels into a car: doors on real hinges, turned wheels and lamps, heavy wrap-round bumpers with ribbed rubber overriders, chrome sill mouldings, rain gutters, treaded tyres, lettered number plates, door mirrors, a bench-seat cabin with right-hand drive, then checked that every moving part clears.</p>
+    <p data-for="padmini" hidden>The Padmini’s body is the same kind of smooth distance field, fitted to its published size (3.93 m long over the overriders, 1.46 m wide, 1.47 m tall, 2.34 m wheelbase) and to photographs. The current shape comes from a second, independent measurement: 21 points on the car, such as lamp centres, handles, door lines and glass corners, were marked in seven photos and solved together with the seven cameras, without looking at the model. That showed the cabin was right but the rest was not: the nose and tail were 6 to 10 cm too wide on each side, the lamps too far out, the line between the doors 8 cm too far back, the bumpers too high and too square. All of these were rebuilt. Two photos were kept out of the solve as a test, and points on them now land within 12 to 14 mm of the model at the median, against 26 to 28 mm before. The shape: slab sides with a crisp crease that falls gently towards the tail, wings that draw in to round headlamps on either side of an egg-crate grille, flared wheel arches, a flat roof over a wrap-round screen and backlight, front vent windows, louvred C-pillars, and rear wings that end in low fins carrying slim upright tail lamps. BlenderCLI added the four hinged doors, bright window mouldings, wrap-round bumpers with chrome horns, the side strip in four pieces that swing with the doors, slotted steel wheels with domed caps, capsule indicators and round side repeaters, a pair of torpedo lamps beside the rear plate, the “Premier” script, yellow commercial plates, round door mirrors, the fuel flap, a bench-seat cabin with right-hand drive, and checked that every door and wheel clears. Some of the photos show the Italian Fiat 1100 D, which shares this body but differs in bumper and lamp details; the Indian cars were followed where they differ. The taxi’s yellow roof is its own panel, so every other paint simply colours it with the body.</p>
+    <p data-for="maruti" hidden>This is the boxy, square-lamp Maruti 800 built from 1986 to the late 1990s. Its width, height, wheelbase and track follow the published figures. The rest was measured from six photographs of that body: the same points were marked on each one, and the cameras and the car’s real shape were solved together without using the model. That corrected an earlier version which had mixed in photos of the later car with wrap-around lamps. The doors moved 5 to 7 cm forward, the headlamps came down about 4 cm, the side marker moved to its place ahead of the front wheel, and the bonnet now slopes down and dips between the lamps to the grille. On a seventh photograph, kept out of the measuring, 16 points on the model land 14 mm from the real ones on average, mostly around the front. The model is 3.35 m long against the published 3.335 m. The tail is the least certain part, because only one photograph shows it well. BlenderCLI added the four hinged doors, the black plastic bumpers with their groove and slanted ends, the lamps, wheels, mirrors, mudflaps and a right-hand-drive cabin, and checked that every door and wheel clears. The tailgate is fixed, with its shut lines drawn on.</p>
+    <p data-for="nano" hidden>This is the original Tata Nano, the body built from 2008 to 2014. Its wheelbase, track and overall size follow the published figures. The shape was measured from photographs of five different cars, seen from the front, rear, side and above: the same points were marked on each photo, and the cameras and the car’s real shape were solved together without using the model. The windows, lamps, door lines and bumper openings were then traced from those photos on to the body. On a sixth photograph, kept out of the measuring, half of the 16 checked points on the model land within 12 mm of the real ones; the worst, on the waistline at the centre pillar, is 35 mm off. The roof is about 2 cm lower than the published height, which is where the photographs put it. BlenderCLI added the four hinged doors, the three-bolt wheels, the lamps, badges, single wiper, engine air intakes, honeycomb rear panel and a right-hand-drive cabin, and checked that every door and wheel clears. Like many early cars, it has a mirror on the driver’s side only. The bonnet and tailgate are fixed.</p>
+    <div class="shots" role="group" aria-label="Render angle"><button type="button" data-shot="front-left" aria-pressed="true">Front ¾</button><button type="button" data-shot="rear-right" aria-pressed="false">Rear ¾</button></div>
+    <figure><img id="shot" alt="Cycles render of the car"><figcaption>BlenderCLI · Cycles render of the same model you can orbit</figcaption></figure>
+
+    <h3>Measured against the published figures</h3>
+    <div class="bars" id="bars"></div>
+    <div class="legend"><i></i>This model<b></b>Published figure for the <span class="car-name">Ambassador</span></div>
+
+    <h3>How it was made</h3>
+    <ol class="steps">
+      <li><strong>Shape</strong><span>Signed-distance field in NumPy: wings, bonnet, cabin, arches, window and door cuts.</span></li>
+      <li><strong>Assemble</strong><span>BlenderCLI loads the panels, adds trim, cabin and pivots, and decimates for the web.</span></li>
+      <li><strong>Check</strong><span>bl_shape sweeps every door through 65° and spins the wheels against the body.</span></li>
+    </ol>
+    <div class="figures" id="figures"></div>
+    <p class="small">An unofficial study for learning, not a factory model. It is not connected with the carmakers. Curves are matched to photographs, not taken from factory drawings; the plate lettering is made up; panel depths and hidden structure are inferred, and the ground shadow is computed from the closed car, so it stays put when the doors open.</p>
+  </div>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

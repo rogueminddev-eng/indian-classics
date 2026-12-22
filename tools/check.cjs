@@ -1,0 +1,90 @@
+// Drive the viewer in Chromium: load, paint, doors, views, notes, phone layout.
+// node tools/check.cjs [outDir] [look|phone|save]   (serves viewer/ itself; three.js comes from node_modules)
+const {chromium} = require('playwright')
+const http = require('node:http')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const root = path.join(__dirname, '..')
+const viewer = path.join(root, 'site')
+const part = process.argv[3] || 'look'
+const out = process.argv[2] || path.join(root, 'out', 'check')
+fs.mkdirSync(out, {recursive: true})
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.zip': 'application/zip', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary'}
+
+const server = http.createServer((req, res) => {
+  const file = path.join(viewer, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'))
+  if (!file.startsWith(viewer) || !fs.existsSync(file)) { res.writeHead(404); return res.end() }
+  res.writeHead(200, {'content-type': types[path.extname(file)] || 'application/octet-stream', 'content-length': fs.statSync(file).size})
+  fs.createReadStream(file).pipe(res)
+})
+
+;(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r))
+  const base = `http://127.0.0.1:${server.address().port}/`
+  const browser = await chromium.launch({args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']})
+  const errors = []
+  const page = await browser.newPage({viewport: {width: 1320, height: 840}, deviceScaleFactor: 1})
+  page.on('pageerror', e => errors.push(String(e)))
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  await page.route('https://fonts.googleapis.com/**', r => r.fulfill({body: '', contentType: 'text/css'}))
+  await page.route('https://fonts.gstatic.com/**', r => r.abort())
+  const btn = (name, exact = true) => page.getByRole('button', {name, exact})
+  const tab = name => page.getByRole('tab', {name, exact: true})
+  const shot = n => page.screenshot({path: path.join(out, n + '.png')})
+  const ready = async (id, wait = 2500) => { await page.waitForFunction(i => document.body.classList.contains('ready') && !document.body.classList.contains('swap') && document.querySelector('[aria-selected=true]').dataset.car === i, id, {timeout: 90000}); await page.waitForTimeout(wait) }
+  const text = s => page.textContent(s)
+  if (part === 'look') {
+    await page.goto(base); await ready('ambassador'); await shot('desktop')
+    await btn('Doors').click(); await btn('Lights').click(); await page.waitForTimeout(3500); await shot('night')
+    await btn('Side').click(); await page.waitForTimeout(3000); await shot('night-side')
+    await btn('Rear ¾').click(); await page.waitForTimeout(3000); await shot('night-rear')
+    await btn('Lights').click(); await btn('Doors').click(); await btn('Kolkata taxi yellow').click(); await page.waitForTimeout(2500); await shot('yellow-rear')
+    await btn('Front ¾').click(); await page.waitForTimeout(2500)
+    await tab('Padmini').click(); await page.waitForTimeout(350); await shot('leaving'); await ready('padmini'); await shot('padmini')
+    await tab('Maruti 800').click(); await page.waitForTimeout(100); await tab('Nano').click(); await ready('nano'); await shot('nano')
+    console.log('quick double switch lands on:', await text('h1'), await page.evaluate(() => location.hash))
+    await tab('Nano').focus(); await page.keyboard.press('ArrowLeft'); await ready('maruti'); await shot('maruti')
+    await btn('Top').click(); await page.waitForTimeout(2500); await page.mouse.click(660, 300)
+    console.log('top kept after tap:', await btn('Top').getAttribute('aria-pressed')); await shot('top')
+    await btn('Build notes').click(); await page.waitForFunction(() => document.querySelector('#shot').naturalWidth > 0 && document.querySelector('#bars').textContent.includes('3.35')); await shot('notes')
+    await page.keyboard.press('Escape')
+    // A model that cannot load must put the previous vehicle back.
+    await page.route('**/*.glb', r => r.abort()); await tab('Ambassador').click(); await page.waitForTimeout(3500)
+    console.log('cached vehicle still opens offline:', await text('h1'))
+    await page.evaluate(() => { const gl = document.querySelector('#view').getContext('webgl2'); window.__x = gl.getExtension('WEBGL_lose_context'); __x.loseContext() })
+    await page.waitForTimeout(400); await page.evaluate(() => __x.restoreContext()); await page.waitForTimeout(1500)
+    console.log('after context restore, fallback visible:', await page.isVisible('#fallback'))
+  } else if (part === 'phone') {
+    await page.setViewportSize({width: 390, height: 844}); await page.goto(base + '#nano'); await ready('nano')
+    for (const [w, h, n] of [[390, 844, 'phone'], [360, 640, 'phone-small'], [844, 390, 'phone-landscape'], [720, 800, 'pane']]) {
+      await page.setViewportSize({width: w, height: h}); await page.waitForTimeout(1200); await shot(n)
+      console.log(n, 'overflow:', await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight))
+    }
+    await page.setViewportSize({width: 390, height: 844}); await btn('Download model').click(); await page.waitForTimeout(500); await shot('phone-get'); await page.keyboard.press('Escape')
+    await page.route('**/*.glb', r => r.abort()); await tab('Padmini').click(); await page.waitForSelector('#toast:not([hidden])'); await ready('nano')
+    console.log('failed load returns to:', await text('h1'), '|', await text('#toast'))
+    await page.emulateMedia({colorScheme: 'dark', reducedMotion: 'reduce'}); await page.setViewportSize({width: 1320, height: 840}); await page.waitForTimeout(1200); await shot('dark')
+  } else if (part === 'fallback') {
+    const why = async n => { await page.waitForSelector('#fallback:not([hidden])', {timeout: 30000}); console.log(n, '->', await text('#why')) }
+    await page.route('**/three.module.js', r => r.abort()); await page.goto(base + '#nano'); await why('library blocked')
+    await btn('Download model').click(); await page.waitForTimeout(400)
+    console.log('downloads offered:', await page.locator('#formats strong').allTextContents(), '|', await text('#get-status'))
+    await page.unroute('**/three.module.js'); await page.route('**/*.glb', r => r.abort()); await page.goto(base + '?2#nano'); await why('model blocked'); await shot('fallback')
+    await page.unroute('**/*.glb'); await page.goto(base + '?3#nano'); await ready('nano')
+    await page.evaluate(() => { document.querySelector('#view').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext() }); await why('context lost')
+    await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl2' ? null : g.call(this, t, ...a) } })
+    await page.goto(base + '?4#nano'); await why('webgl off')
+  } else {
+    await page.goto(base + '#maruti'); await ready('maruti'); await btn('Bright red').click(); await btn('Doors').click(); await page.waitForTimeout(1500)
+    for (const f of ['GLB', 'OBJ', 'STL', 'FBX', 'Blender']) {
+      await btn('Download model').click(); if (f === 'GLB') { await page.waitForTimeout(400); await shot('get') }
+      const b = btn('Download ' + f); if (!await b.count()) { console.log(f, 'not offered'); await page.keyboard.press('Escape'); continue }
+      const [d] = await Promise.all([page.waitForEvent('download', {timeout: 60000}), b.click()]); await d.saveAs(path.join(out, d.suggestedFilename())); await page.waitForFunction(() => document.querySelector('#get-status').textContent, null, {timeout: 60000})
+      console.log(f, await text('#get-status')); await page.keyboard.press('Escape')
+    }
+  }
+  console.log(part, 'errors:', JSON.stringify(errors.filter(e => !/404|ERR_FAILED/.test(e))))
+  await browser.close()
+  server.close()
+})().catch(e => { console.error(e); server.close(); process.exit(1) })

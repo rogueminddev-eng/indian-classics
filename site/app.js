@@ -114,7 +114,6 @@ function showText() {
   }
   $('#car-name').textContent = c.name
   $('#tagline').textContent = c.tagline
-  $('#hindi').textContent = c.hindi
   $('#years').textContent = c.years
   const st = $('#stage').style
   st.setProperty('--hue', c.stage)

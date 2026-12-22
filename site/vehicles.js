@@ -5,7 +5,7 @@
 // A paint is [label, swatch, body colour, roof colour, plate colour]; roof and plate are optional.
 export const VEHICLES = {
   ambassador: {
-    kind: 'car', name: 'Ambassador', full: 'Hindustan Ambassador', hindi: 'एम्बेसडर', years: '1958 – 2014', stage: '#2f7357', ink: 'light',
+    kind: 'car', name: 'Ambassador', full: 'Hindustan Ambassador', years: '1958 – 2014', stage: '#2f7357', ink: 'light',
     file: 'ambassador.glb', prefix: '',
     fbx: './files/ambassador-fbx.zip', blend: './files/ambassador-blend.zip',
     tagline: 'The saloon that carried ministers, families and half the taxis of Kolkata.',
@@ -19,13 +19,13 @@ export const VEHICLES = {
     ],
   },
   padmini: {
-    kind: 'car', name: 'Padmini', full: 'Premier Padmini', hindi: 'पद्मिनी', years: '1964 – 2001', stage: '#ee8f78', ink: 'dark',
+    kind: 'car', name: 'Padmini', full: 'Premier Padmini', years: '1964 – 2001', stage: '#ee8f78', ink: 'dark',
     file: 'padmini.glb', prefix: 'padmini-',
     fbx: './files/padmini-fbx.zip', blend: './files/padmini-blend.zip',
     tagline: 'Bombay’s black-and-yellow taxi, the Indian-built Fiat 1100.',
     halfLength: 2.12,
     paints: [
-      ['Kaali-peeli taxi', 'linear-gradient(#f2c200 0 42%, #151617 42%)', '#0c0d0e', '#f0b800', '#f2c200'],
+      ['Bombay taxi', 'linear-gradient(#f2c200 0 42%, #151617 42%)', '#0c0d0e', '#f0b800', '#f2c200'],
       ['Premier white', '#ece8dc', '#dcd6c6', null, '#eeede6'],
       ['Sky blue', '#a9c8da', '#93b6cb', null, '#eeede6'],
       ['Fiat red', '#a3242a', '#8a151c', null, '#eeede6'],
@@ -33,7 +33,7 @@ export const VEHICLES = {
     ],
   },
   maruti: {
-    kind: 'car', name: 'Maruti 800', full: 'Maruti 800', hindi: 'मारुति', years: '1983 – 2014', stage: '#f2b92c', ink: 'dark',
+    kind: 'car', name: 'Maruti 800', full: 'Maruti 800', years: '1983 – 2014', stage: '#f2b92c', ink: 'dark',
     file: 'maruti.glb', prefix: 'maruti-',
     fbx: './files/maruti-fbx.zip', blend: './files/maruti-blend.zip',
     tagline: 'The small hatchback that put India on wheels.',
@@ -47,7 +47,7 @@ export const VEHICLES = {
     ],
   },
   nano: {
-    kind: 'car', name: 'Nano', full: 'Tata Nano', hindi: 'नैनो', years: '2008 – 2018', stage: '#14858c', ink: 'light',
+    kind: 'car', name: 'Nano', full: 'Tata Nano', years: '2008 – 2018', stage: '#14858c', ink: 'light',
     file: 'nano.glb', prefix: 'nano-',
     fbx: './files/nano-fbx.zip', blend: './files/nano-blend.zip',
     tagline: 'The original one-lakh car, with its engine in the back.',
@@ -61,7 +61,7 @@ export const VEHICLES = {
     ],
   },
   omni: {
-    kind: 'car', name: 'Omni', full: 'Maruti Omni', hindi: 'ओमनी', years: '1984 – 2019', stage: '#5b6f9e', ink: 'light',
+    kind: 'car', name: 'Omni', full: 'Maruti Omni', years: '1984 – 2019', stage: '#5b6f9e', ink: 'light',
     file: 'omni.glb', prefix: 'omni-', slide: [.78, .052],
     fbx: './files/omni-fbx.zip', blend: './files/omni-blend.zip',
     tagline: 'The sliding-door van that was school bus, ambulance and shop on wheels.',
@@ -75,7 +75,7 @@ export const VEHICLES = {
     ],
   },
   bullet: {
-    kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', hindi: 'बुलेट', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
+    kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',
     fbx: './files/bullet-fbx.zip', blend: './files/bullet-blend.zip',
     tagline: 'The thumping cast-iron single, built in Madras for over fifty years.',

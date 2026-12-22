@@ -703,7 +703,6 @@ async function start() {
     $('#full').title = full ? 'Exit fullscreen' : 'Fullscreen'
     $('#full').setAttribute('aria-label', $('#full').title)
   })
-  if (matchMedia('(pointer: coarse)').matches) $('#hint-text').textContent = 'Drag to walk around · pinch to zoom'
   addEventListener('keydown', e => {
     if (busy() || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('[role=tab]')) return
     const turn = (fn, a) => { spin(false); transition = null; select('[data-view]', null); fn.call(controls, a); invalidate() }

@@ -65,6 +65,27 @@ const server = http.createServer((req, res) => {
     await page.route('**/*.glb', r => r.abort()); await tab('Padmini').click(); await page.waitForSelector('#toast:not([hidden])'); await ready('nano')
     console.log('failed load returns to:', await text('h1'), '|', await text('#toast'))
     await page.emulateMedia({colorScheme: 'dark', reducedMotion: 'reduce'}); await page.setViewportSize({width: 1320, height: 840}); await page.waitForTimeout(1200); await shot('dark')
+  } else if (part === 'touch') {
+    // Real phone emulation: touch pointer, mobile viewport and browser identity. Every vehicle, every button.
+    const {devices} = require('playwright')
+    for (const name of ['Pixel 7', 'iPhone 14']) {
+      const ctx = await browser.newContext({...devices[name], deviceScaleFactor: 1}), p = await ctx.newPage(), bad = []
+      p.on('pageerror', e => bad.push(String(e)))
+      await p.goto(base)
+      const up = id => p.waitForFunction(i => document.querySelector('#fallback:not([hidden])') || (document.body.classList.contains('ready') && !document.body.classList.contains('swap') && document.querySelector('[aria-selected=true]').dataset.car === i), id, {timeout: 60000})
+      for (const id of await p.evaluate(() => [...document.querySelectorAll('[data-car]')].map(b => b.dataset.car))) {
+        await p.tap('#tab-' + id); await up(id)
+        console.log(name, id, 'coarse:', await p.evaluate(() => matchMedia('(pointer: coarse)').matches), 'fallback:', await p.isVisible('#fallback'), await p.textContent('#why'))
+      }
+      for (const s of ['#doors', '#night', '#spin', '[data-view=side]', '#zoom-in', '#reset']) await p.tap(s)
+      await p.tap('#paints button:nth-child(3)'); await p.waitForTimeout(1500)
+      await p.screenshot({path: path.join(out, name.replace(' ', '-') + '.png')})
+      await p.tap('#open-get'); await p.waitForTimeout(300)
+      console.log(name, 'downloads:', await p.locator('#formats strong').allTextContents())
+      const [d] = await Promise.all([p.waitForEvent('download', {timeout: 60000}), p.tap('#formats li:first-child button')])
+      console.log(name, 'saved', d.suggestedFilename(), 'errors:', JSON.stringify(bad))
+      await ctx.close()
+    }
   } else if (part === 'fallback') {
     const why = async n => { await page.waitForSelector('#fallback:not([hidden])', {timeout: 30000}); console.log(n, '->', await text('#why')) }
     await page.route('**/three.module.js', r => r.abort()); await page.goto(base + '#nano'); await why('library blocked')

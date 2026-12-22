@@ -116,4 +116,18 @@ export const VEHICLES = {
       ['Poppy blue', '#2c6fa8', '#17568f', null, '#eeede6'],
     ],
   },
+  hunter: {
+    kind: 'bike', name: 'Hunter 350', full: 'Royal Enfield Hunter', years: '2022 onwards', stage: '#7d8894', ink: 'light',
+    file: 'hunter.glb', prefix: 'hunter-',
+    fbx: './files/hunter-fbx.zip', blend: './files/hunter-blend.zip',
+    tagline: 'The small city roadster, low and short on 17-inch cast wheels.',
+    halfLength: 1.24,
+    paints: [
+      ['Rebel blue', '#1f5fae', '#1c4b85', '#2579e6', '#eeede6'],
+      ['Rebel red', '#b3202a', '#9a0f18', '#e02a34', '#eeede6'],
+      ['Rebel black', '#17181a', '#050506', '#8d9296', '#eeede6'],
+      ['Forest green', '#2c5a45', '#1a4633', '#3f9a72', '#eeede6'],
+      ['Marigold', '#dd8a1c', '#d07a0c', '#f2a93a', '#eeede6'],
+    ],
+  },
 }

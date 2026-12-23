@@ -1,4 +1,4 @@
-# Indian classics in 3D
+# Indian Vehicles in 3D
 
 A 3D showroom of famous Indian cars and motorcycles, modelled in code with [BlenderCLI](https://github.com/SamG-Coder/BlenderCLI) and shaped from photographs.
 

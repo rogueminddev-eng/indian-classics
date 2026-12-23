@@ -128,7 +128,7 @@ function showText() {
   canvas.setAttribute('aria-label', `3D view of the ${c.name}. Drag or use the arrow keys to orbit, scroll or press plus and minus to zoom, Home to reset.`)
   $('#fallback img').alt = `Cycles render of the ${c.name} from the front left`
   $('#shot').alt = `Cycles render of the ${c.name}`
-  document.title = `${c.name} · Indian classics`
+  document.title = `${c.name} · Indian Vehicles`
   if (notes.open) showShot($('[data-shot][aria-pressed=true]') ?? $('[data-shot]'))
   else $('#shot').removeAttribute('src')
   showStats()

@@ -183,4 +183,16 @@ export const VEHICLES = {
       ['Tornado Black', '#1b1c1e', '#0d0e0f', '#26282a', '#eeede6'],
     ],
   },
+  ronin: {
+    kind: 'bike', name: 'TVS Ronin', full: 'TVS Ronin', years: '2022 onwards', stage: '#8f8f88', ink: 'light',
+    file: 'ronin.glb', prefix: 'ronin-',
+    fbx: './files/ronin-fbx.zip', blend: './files/ronin-blend.zip',
+    tagline: 'A low, round-lamped roadster with a T-shaped daytime light, chunky tyres and a dial set off to one side.',
+    halfLength: 1.15, lock: 22,
+    paints: [
+      ['Sunlit Yellow', '#e0a020', '#c98a14', '#7b4a1c', '#eeede6'],
+      ['Desert Mirage', '#b98a63', '#a87a55', '#5f3f28', '#eeede6'],
+      ['Lightning Black', '#1b1c1e', '#0f1011', '#3a3c3f', '#eeede6'],
+    ],
+  },
 }

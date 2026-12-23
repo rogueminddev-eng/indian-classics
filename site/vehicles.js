@@ -130,4 +130,17 @@ export const VEHICLES = {
       ['Marigold', '#dd8a1c', '#d07a0c', '#f2a93a', '#eeede6'],
     ],
   },
+  x440: {
+    kind: 'bike', name: 'X440', full: 'Harley-Davidson X440', years: '2023 onwards', stage: '#8a8f8c', ink: 'light',
+    file: 'x440.glb', prefix: 'x440-',
+    fbx: './files/x440-fbx.zip', blend: './files/x440-blend.zip',
+    tagline: 'The single-cylinder Harley built in India, low and wide on ten-spoke wheels.',
+    halfLength: 1.26,
+    paints: [
+      ['Metallic dark silver', '#8b8a87', '#6b6a68', '#8a8f8c', '#eeede6'],
+      ['Metallic thick red', '#8f1a20', '#74090f', '#c4343b', '#eeede6'],
+      ['Mustard denim', '#b98a2c', '#a8761a', '#d6a43c', '#eeede6'],
+      ['Matte black', '#1c1d1f', '#0a0a0b', '#8d9296', '#eeede6'],
+    ],
+  },
 }

@@ -1,0 +1,42 @@
+{
+ "dimensions": [
+  {
+   "label": "Length",
+   "model": 2.158,
+   "real": 2.168
+  },
+  {
+   "label": "Width",
+   "model": 0.837,
+   "real": 0.858
+  },
+  {
+   "label": "Wheelbase",
+   "model": 1.418,
+   "real": 1.418
+  },
+  {
+   "label": "Ground clearance",
+   "model": 0.207,
+   "real": 0.17
+  }
+ ],
+ "figures": [
+  {
+   "value": "1.08 M",
+   "label": "triangles in the web model"
+  },
+  {
+   "value": "9 of 9",
+   "label": "handlebar positions clear, lock to lock"
+  },
+  {
+   "value": "20",
+   "label": "cast spokes in two wheels"
+  },
+  {
+   "value": "385",
+   "label": "named parts"
+  }
+ ]
+}

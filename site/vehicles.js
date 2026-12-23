@@ -1,7 +1,7 @@
 // Every vehicle in the garage, in strip order. To add one: put its entry here and its files beside the page.
 // kind is 'car' or 'bike'; stage is the backdrop colour and ink the text on it ('light' or 'dark').
 // file is the web model; fbx and blend are ZIP archives for download.
-// slide is how far sliding rear doors run: [metres back, metres out]. Bikes steer instead of opening doors.
+// slide is how far sliding rear doors run: [metres back, metres out]. Bikes steer instead of opening doors, by 28 degrees or by their own lock.
 // A paint is [label, swatch, body colour, roof colour, plate colour]; roof and plate are optional.
 export const VEHICLES = {
   ambassador: {
@@ -167,6 +167,20 @@ export const VEHICLES = {
       ['Carnival Red and black', '#a3141f', '#8c0c16', '#1b1c1e', '#eeede6'],
       ['Phantom Black and silver', '#1a1b1d', '#0b0c0e', '#9da0a3', '#eeede6'],
       ['White and black', '#e6e5e0', '#dedcd5', '#1b1c1e', '#eeede6'],
+    ],
+  },
+  yezdi: {
+    kind: 'bike', name: 'Yezdi Adventure', full: 'Yezdi Adventure', years: '2025 onwards', stage: '#8b97a3', ink: 'light',
+    file: 'yezdi.glb', prefix: 'yezdi-',
+    fbx: './files/yezdi-fbx.zip', blend: './files/yezdi-blend.zip',
+    tagline: 'The Yezdi name back on a tourer, with crash bars, a tall screen, a coloured beak and wire wheels.',
+    halfLength: 1.2, lock: 22,
+    paints: [
+      ['Ocean Blue and white', '#283765', '#223059', '#e7e7e6', '#eeede6'],
+      ['Desert Khaki and black', '#7d705a', '#6f634e', '#1c1d1f', '#eeede6'],
+      ['Forest Green and white', '#2f3f33', '#28372c', '#e7e7e6', '#eeede6'],
+      ['Glacier White and black', '#e4e4e1', '#d9d9d5', '#1c1d1f', '#eeede6'],
+      ['Tornado Black', '#1b1c1e', '#0d0e0f', '#26282a', '#eeede6'],
     ],
   },
 }

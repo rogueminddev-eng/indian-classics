@@ -1,0 +1,37 @@
+{
+ "dimensions": [
+  {
+   "label": "Seat height",
+   "model": 0.817,
+   "real": 0.815
+  },
+  {
+   "label": "Wheelbase",
+   "model": 1.465,
+   "real": 1.465
+  },
+  {
+   "label": "Ground clearance",
+   "model": 0.229,
+   "real": 0.22
+  }
+ ],
+ "figures": [
+  {
+   "value": "1.29 M",
+   "label": "triangles in the web model"
+  },
+  {
+   "value": "9 of 9",
+   "label": "handlebar positions clear, lock to lock"
+  },
+  {
+   "value": "72",
+   "label": "wire spokes in two wheels"
+  },
+  {
+   "value": "396",
+   "label": "named parts"
+  }
+ ]
+}

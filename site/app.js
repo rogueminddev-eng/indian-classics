@@ -442,7 +442,7 @@ async function start() {
       // Moving parts: each turns about the vertical axis by its angle in degrees when opened,
       // or, for a sliding door, moves out and then back by [metres back, metres out].
       const find = n => gltf.scene.getObjectByName(n.replaceAll(' ', '_')) ?? gltf.scene.getObjectByName(n)
-      out.moves = c.kind === 'bike' ? [[find('Steering pivot'), 28]]
+      out.moves = c.kind === 'bike' ? [[find('Steering pivot'), c.lock ?? 28]]
         : (c.doors ?? ['FL', 'FR', 'RL', 'RR']).map(n => [find(`Door ${n} hinge`), c.slide && n[0] === 'R' ? [c.slide[0], n[1] === 'L' ? c.slide[1] : -c.slide[1]] : n[1] === 'L' ? -62 : 62])
       out.wheels = (c.kind === 'bike' ? ['F', 'R'] : ['FL', 'FR', 'RL', 'RR']).map(n => find(`Axle ${n}`))
       if (!out.paint || out.moves.some(m => !m[0]) || out.wheels.some(w => !w)) throw Error(`The ${c.name} model is missing its paint or moving parts.`)

@@ -156,4 +156,17 @@ export const VEHICLES = {
       ['Athletic Blue Metallic', '#1f3a66', '#12294d', '#4f78b8', '#eeede6'],
     ],
   },
+  scrambler: {
+    kind: 'bike', name: 'Scrambler 400 X', full: 'Triumph Scrambler 400 X', years: '2023 onwards', stage: '#7f8b74', ink: 'light',
+    file: 'scrambler.glb', prefix: 'scrambler-',
+    fbx: './files/scrambler-fbx.zip', blend: './files/scrambler-blend.zip',
+    tagline: 'Triumph’s Chakan-built single, with hand guards, a wire headlamp grille and a gold fork.',
+    halfLength: 1.24,
+    paints: [
+      ['Khaki Green and white', '#43473a', '#41443a', '#d3d3d0', '#eeede6'],
+      ['Carnival Red and black', '#a3141f', '#8c0c16', '#1b1c1e', '#eeede6'],
+      ['Phantom Black and silver', '#1a1b1d', '#0b0c0e', '#9da0a3', '#eeede6'],
+      ['White and black', '#e6e5e0', '#dedcd5', '#1b1c1e', '#eeede6'],
+    ],
+  },
 }

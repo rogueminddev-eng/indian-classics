@@ -1,0 +1,47 @@
+{
+ "dimensions": [
+  {
+   "label": "Length",
+   "model": 2.158,
+   "real": 2.163
+  },
+  {
+   "label": "Width",
+   "model": 0.787,
+   "real": 0.789
+  },
+  {
+   "label": "Height",
+   "model": 1.134,
+   "real": 1.107
+  },
+  {
+   "label": "Wheelbase",
+   "model": 1.441,
+   "real": 1.441
+  },
+  {
+   "label": "Ground clearance",
+   "model": 0.161,
+   "real": 0.166
+  }
+ ],
+ "figures": [
+  {
+   "value": "1.10 M",
+   "label": "triangles in the web model"
+  },
+  {
+   "value": "9 of 9",
+   "label": "handlebar positions clear, lock to lock"
+  },
+  {
+   "value": "14",
+   "label": "forked spokes in two wheels"
+  },
+  {
+   "value": "373",
+   "label": "named parts"
+  }
+ ]
+}

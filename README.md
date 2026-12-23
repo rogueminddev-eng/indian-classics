@@ -16,6 +16,7 @@ A 3D showroom of famous Indian cars and motorcycles, modelled in code with [Blen
 | Royal Enfield Himalayan 450 (spoked wheels) | 2.245 m | 2.245 m |
 | Royal Enfield Hunter 350 (cast wheels) | 2.06 m | 2.055 m |
 | Harley-Davidson X440 (cast wheels) | 2.16 m | 2.168 m |
+| Honda H’ness CB350 | 2.16 m | 2.163 m |
 
 Walk around each one, change its paint, open the doors or steer the bike, switch on the lamps and download it. More cars and bikes are being added.
 
@@ -35,6 +36,6 @@ To rebuild a vehicle you need Python 3 with `numpy scipy scikit-image imageio`, 
 
 ## Limits
 
-These are unofficial study models, not connected with the makers; names and badges belong to their owners. Curves come from photographs on Wikimedia Commons and, for the Classic 350, Himalayan 450, Hunter 350 and Harley-Davidson X440, the makers’ public pictures, brochures and manuals, not factory drawings. Cabins, undersides and panel depths are partly inferred.
+These are unofficial study models, not connected with the makers; names and badges belong to their owners. Curves come from photographs on Wikimedia Commons and, for the Classic 350, Himalayan 450, Hunter 350, Harley-Davidson X440 and Honda H’ness CB350, the makers’ public pictures, brochures and manuals, not factory drawings. Cabins, undersides and panel depths are partly inferred.
 
 The site includes three.js (MIT, see `site/three/LICENSE.txt`).

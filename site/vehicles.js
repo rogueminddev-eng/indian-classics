@@ -143,4 +143,17 @@ export const VEHICLES = {
       ['Matte black', '#1c1d1f', '#0a0a0b', '#8d9296', '#eeede6'],
     ],
   },
+  hness: {
+    kind: 'bike', name: 'H’ness CB350', full: 'Honda H’ness CB350', years: '2020 onwards', stage: '#8d8a86', ink: 'light',
+    file: 'hness.glb', prefix: 'hness-',
+    fbx: './files/hness-fbx.zip', blend: './files/hness-blend.zip',
+    tagline: 'Honda’s long-stroke single, with a deep chrome silencer and a tank from another decade.',
+    halfLength: 1.26,
+    paints: [
+      ['Rebel Red Metallic', '#7a1218', '#5f080d', '#b8383f', '#eeede6'],
+      ['Pearl Igneous Black', '#17181b', '#08090b', '#8d9296', '#eeede6'],
+      ['Pearl Deep Ground Grey', '#5d6164', '#43474a', '#9aa0a3', '#eeede6'],
+      ['Athletic Blue Metallic', '#1f3a66', '#12294d', '#4f78b8', '#eeede6'],
+    ],
+  },
 }

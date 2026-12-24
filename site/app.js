@@ -1,7 +1,7 @@
 import {VEHICLES as CARS} from './vehicles.js'
 
 // three.js loads inside start(), so a failed library load shows the still render instead of a stuck loader.
-let THREE, GLTFLoader, OrbitControls, RoomEnvironment, TARGET
+let THREE, GLTFLoader, OrbitControls, TARGET
 
 {
 const $ = s => document.querySelector(s)
@@ -254,9 +254,9 @@ $('#open-get').addEventListener('click', () => {
 })
 async function start() {
   stageOf = 'library'
-  ;[THREE, {GLTFLoader}, {OrbitControls}, {RoomEnvironment}] = await Promise.all([
+  ;[THREE, {GLTFLoader}, {OrbitControls}] = await Promise.all([
     import('./three/three.module.js'), import('./three/addons/loaders/GLTFLoader.js'),
-    import('./three/addons/controls/OrbitControls.js'), import('./three/addons/environments/RoomEnvironment.js')])
+    import('./three/addons/controls/OrbitControls.js')])
   TARGET = new THREE.Vector3(0, .82, 0)
   stageOf = 'webgl'
   // Some phones refuse the demanding settings, so ask again for less before giving up.
@@ -276,9 +276,31 @@ async function start() {
     maxPolarAngle: Math.PI / 2 - .02, minPolarAngle: .005})
   controls.target.copy(TARGET)
 
+  // A car studio: one long soft box overhead, a low strip along each side, a panel at each end and a pale floor. Every edge
+  // is soft, so highlights run smoothly along the bodywork.
+  const studio = () => {
+    const W = 512, H = 256, data = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat, S = THREE.MathUtils.smoothstep
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const el = ((j + .5) / H - .5) * Math.PI, az = ((i + .5) / W - .5) * 2 * Math.PI
+      const x = Math.cos(el) * Math.cos(az), y = Math.sin(el), z = Math.cos(el) * Math.sin(az)
+      let v = y < 0 ? .30 - .10 * S(-y, 0, .5) : .16 + .16 * S(y, .02, .75)
+      if (y > .05) v += 7 * (1 - S(Math.abs(x / y), .7, 2.4)) * (1 - S(Math.abs(z / y + .25), .15, .6))
+      const side = Math.abs(z) / Math.hypot(x, z), end = Math.abs(x) / Math.hypot(x, z)
+      v += 1.5 * S(side, .60, .92) * S(y, .10, .26) * (1 - S(y, .34, .56))
+      v += 1.1 * S(end, .84, .98) * S(y, .10, .30) * (1 - S(y, .40, .70))
+      const o = (j * W + i) * 4
+      data[o] = half(v); data[o + 1] = half(v * .995); data[o + 2] = half(v * .985); data[o + 3] = half(1)
+    }
+    const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType)
+    t.mapping = THREE.EquirectangularReflectionMapping
+    t.minFilter = t.magFilter = THREE.LinearFilter
+    t.needsUpdate = true
+    return t
+  }
   const environment = () => {
-    const pmrem = new THREE.PMREMGenerator(renderer)
-    const tex = pmrem.fromScene(new RoomEnvironment(), .03).texture
+    const pmrem = new THREE.PMREMGenerator(renderer), sky = studio()
+    const tex = pmrem.fromEquirectangular(sky).texture
+    sky.dispose()
     pmrem.dispose()
     return tex
   }
@@ -307,6 +329,14 @@ async function start() {
   // Lamps come with the model: a lit copy of each lens, hidden by a scale of zero, and a mount that marks its middle.
   // The size of the glow around a lit lamp, in metres, and how strong it is.
   const GLOW = {low_beam: [.75, 1], high_beam: [.95, 1], tail: [.45, .7], brake: [.7, 1], indicator: [.34, .9], position: [.2, .5]}
+  const nearer = s => { s.vertexShader = s.vertexShader.replace(/gl_Position = projectionMatrix \* mvPosition;/, `gl_Position = projectionMatrix * mvPosition;
+    vec4 near = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + .3, 1.); gl_Position.z = near.z / near.w * gl_Position.w;`) }
+  // A lamp shines one way: its glow dies away as the camera goes round behind it.
+  function facing({glow, faces, wide}) {
+    const c = camera.position, t = controls.target, d = Math.hypot(c.x - t.x, c.z - t.z) || 1
+    const on = faces * (c.x - t.x) / d + (wide ? .5 : .12)
+    return THREE.MathUtils.smoothstep(on, 0, .45)
+  }
   function addLamps(out, facts, steering) {
     const {rig, model} = out
     out.lamps = {}
@@ -320,6 +350,11 @@ async function start() {
       const g = GLOW[l.function]
       if (g) {
         lamp.glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: new THREE.Color(...l.colour_linear), transparent: true, depthWrite: false, opacity: 0}))
+        // Compare depth as if the glow were a little nearer, so the lamp's own bodywork does not slice through it.
+        lamp.glow.material.onBeforeCompile = nearer
+        lamp.glow.material.customProgramCacheKey = () => 'glow'
+        lamp.faces = Math.sign(mount.getWorldPosition(new THREE.Vector3()).x) || 1
+        lamp.wide = l.function === 'indicator'
         lamp.strength = g[1]
         lamp.glow.scale.setScalar(g[0])
         lamp.glow.renderOrder = 5
@@ -401,12 +436,12 @@ async function start() {
         // Each lamp has a material of its own; it remembers which one it was made from.
         const was = m.userData.source_material ?? m.name
         if (/ roof paint$/.test(m.name)) {
-          out.roof ??= new THREE.MeshPhysicalMaterial({name: m.name, roughness: .3, metalness: 0, clearcoat: 1, clearcoatRoughness: .04})
+          out.roof ??= new THREE.MeshPhysicalMaterial({name: m.name, roughness: .42, metalness: 0, specularIntensity: .35, clearcoat: 1, clearcoatRoughness: .04})
           o.material = out.roof
           return
         }
         if (/ paint$/.test(m.name)) {
-          out.paint ??= new THREE.MeshPhysicalMaterial({name: m.name, roughness: .3, metalness: 0, clearcoat: 1, clearcoatRoughness: .04})
+          out.paint ??= new THREE.MeshPhysicalMaterial({name: m.name, roughness: .42, metalness: 0, specularIntensity: .35, clearcoat: 1, clearcoatRoughness: .04})
           o.material = out.paint
           return
         }
@@ -540,11 +575,12 @@ async function start() {
     const lights = nightGoal > 0
     const on = {position: lights, low_beam: lights, tail: lights, number_plate: lights, instruments: lights, high_beam: lights && drivers.high,
       brake: drivers.brake, left: blink && ['left', 'hazard'].includes(drivers.signal), right: blink && ['right', 'hazard'].includes(drivers.signal)}
-    for (const [job, lamps] of Object.entries(current.lamps)) for (const {node, glow, strength} of lamps) {
+    for (const [job, lamps] of Object.entries(current.lamps)) for (const lamp of lamps) {
+      const {node, glow, strength} = lamp
       node.scale.setScalar(on[job] ? 1 : 0)
       if (!glow) continue
       glow.visible = !!on[job]
-      glow.material.opacity = strength * (.35 + .65 * night)
+      glow.material.opacity = strength * (.35 + .65 * night) * facing(lamp)
     }
     for (const m of Object.values(beamMaterials)) m.uniforms.power.value = night * (on.high_beam ? 1.55 : 1)
     for (const c of current.rig.children) if (c.userData.shared) c.scale.x = on.high_beam ? 1.6 : 1

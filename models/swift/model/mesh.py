@@ -11,6 +11,7 @@ import sys
 import time
 from pathlib import Path
 
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.ndimage import gaussian_filter
 from skimage.measure import marching_cubes
@@ -24,20 +25,22 @@ H = float(sys.argv[2]) if len(sys.argv) > 2 else .005
 
 PAINT, TRIM, SEAL, CHROME, BLACK, GLASS, ROOF = range(7)
 DARK = 10
+POOL = ThreadPoolExecutor(3)      # numpy lets go of the lock while it works
 
 
 def sample(fn, lo, hi):
     xs, ys, zs = (np.arange(a, b + H, H) for a, b in zip(lo, hi))
     vol = np.empty((len(xs), len(ys), len(zs)), np.float32)
     Y, Z = ys[None, :, None], zs[None, None, :]
-    for i in range(0, len(xs), 24):
-        X = xs[i:i + 24, None, None]
-        vol[i:i + 24] = fn(X, Y, Z)
+
+    def slab(i):
+        vol[i:i + 12] = fn(xs[i:i + 12, None, None], Y, Z)
+    list(POOL.map(slab, range(0, len(xs), 12)))
     return vol, np.array([xs[0], ys[0], zs[0]])
 
 
 def chunked(fn, p, n=200000):
-    return np.concatenate([fn(p[i:i + n, 0], p[i:i + n, 1], p[i:i + n, 2]) for i in range(0, len(p), n)])
+    return np.concatenate(list(POOL.map(lambda i: fn(p[i:i + n, 0], p[i:i + n, 1], p[i:i + n, 2]), range(0, len(p), n))))
 
 
 def normals(fn, v, e=.0012):
@@ -169,23 +172,28 @@ def skin(x, y, z):
     m[bump] = SEAL
     rseam = (ay > .60) & (x < -1.45) & (x > -1.670) & (np.abs(F.seam_rear(x, z)) < t) & (F.tail_sd(x, y, z) > 0)
     m[rseam] = SEAL
-    m[front & (np.abs(F.headlamp_sd(x, y, z)) < .0035)] = SEAL
+    lamp = F.headlamp_sd(x, y, z)
+    m[front & (np.abs(lamp) < .0045)] = SEAL
+    m[front & (lamp > 0) & (F.shot_sd(x, y, z, F.LAMP, 2.0) < 0) & (ay > .42) & (F.sd_poly(x, y, F._BONNET) > .001)] = SEAL        # the dark gap up to the bonnet
     m[back & (np.abs(F.tail_sd(x, y, z)) < .003)] = SEAL
     m[F.side_cut(x, y, z, F.DLO) < .001] = DARK
+    m[(x > .42) & (z > 1.0) & (z < 1.415) & (ay > .45) & (m == ROOF) & (F.screen_edge(x, y, z) < .085)] = DARK        # windscreen pillars
     m[F.screen_edge(x, y, z) < .001] = DARK        # printed black border of the bonded glass
     m[(F.screen_edge(x, y, z) < .001) & (x > 1.125 - .42 * y * y)] = SEAL
     m[F.backlight_edge(x, y, z) < .001] = DARK
     deep = so < -.0085
     m[front & deep & ((F.headlamp_sd(x, y, z) < .006) | (F.grille_sd(y, z) < .008) | (F.intake_sd(y, z) < .008))] = BLACK
+    m[front & (so < -.0015) & (lamp < .0010)] = BLACK
+    m[front & (z > .72) & (so < -.0012) & (np.abs(F.bonnet_region(x, y, z)) < .007)] = SEAL        # the dark shut line
     m[front & (so < -.003) & (F.fog_sd(y, z) < .009)] = BLACK
     m[back & deep & (F.tail_sd(x, y, z) < .006)] = BLACK
     # Black lower lip, and the grille's dark surround.
     m[(x > 1.70) & (z < F.skid(ay))] = BLACK
-    m[front & (F.grille_sd(y, z) < .016) & (F.grille_sd(y, z) > -.001) & (so > -.006)] = BLACK
+    m[front & (F.grille_sd(y, z) < .0125) & (F.grille_sd(y, z) > -.001) & (so > -.006)] = BLACK
     m[(ay < .50) & (z > 1.36) & (np.abs(ay - F.gutter_y(x)) < .006) & (x < .40) & (x > -1.20)] = SEAL
     m[F.wheelhouse(x, y, z) > -.009] = BLACK
     m[(z < .245) & (np.abs(x) < 1.0) & (ay < .80)] = BLACK
-    rim = inner & ~(front & ((F.grille_sd(y, z) < .008) | (F.intake_sd(y, z) < .008) | (F.fog_sd(y, z) < .010))) & ~(back & ((F.pocket_sd(y, z) < .010) | (F.reflector_sd(y, z) < .008)))
+    rim = inner & ~(front & ((lamp < .008) | (F.grille_sd(y, z) < .008) | (F.intake_sd(y, z) < .008) | (F.fog_sd(y, z) < .010))) & ~(back & ((F.pocket_sd(y, z) < .010) | (F.reflector_sd(y, z) < .008)))
     m[rim] = TRIM
     m[rim & (x > .95) & (z < 1.03)] = PAINT       # under the bonnet
     return m
@@ -207,14 +215,6 @@ if want('lids'):
     polygonise('Tailgate', F.lid('Tailgate'), (-1.88, -.66, .64), (-1.16, .66, 1.52), skin)
 
 AMBER, CLEAR, RED, DARK = 7, 8, 9, 10
-
-
-def headlamp_mat(x, y, z):
-    """Smoked housing, the white boomerang, and the clear strip under it with the indicator."""
-    q = F.lamp_low(x, z)
-    m = np.full(x.shape, DARK)
-    m[(q < .038)] = CLEAR
-    return m
 
 
 def tail_mat(x, y, z):
@@ -261,8 +261,9 @@ if want('lamps'):
         lo, hi = (1.36, ys[0], .58), (2.02, ys[1], .90)
         dark = lambda x, y, z: np.full(x.shape, GLASS)
         patch('Headlamp lens ' + s, .0005, lambda x, y, z: F.headlamp_sd(x, y, z) + .0035, lo, hi, dark)
-        patch('Headlamp back ' + s, .0180, lambda x, y, z: F.headlamp_sd(x, y, z) + .0050, lo, hi, headlamp_mat)
-        patch('Headlamp DRL ' + s, .0125, F.drl_sd, lo, hi, lambda x, y, z: np.full(x.shape, CLEAR))
+        patch('Headlamp back ' + s, .0320, lambda x, y, z: F.headlamp_sd(x, y, z) + .0030, lo, hi, lambda x, y, z: np.full(x.shape, DARK))
+        patch('Headlamp bezel ' + s, .0190, F.bezel_sd, lo, hi, dark)
+        patch('Headlamp DRL ' + s, .0110, F.drl_sd, lo, hi, lambda x, y, z: np.full(x.shape, CLEAR))
         patch('Tail lamp ' + s, -.002, lambda x, y, z: F.tail_sd(x, y, z) + .0035, (-1.88, ys[0], .74), (-1.40, ys[1], 1.04), tail_mat)
         patch('Reflector ' + s, .012, lambda x, y, z: F.reflector_sd(y, z) + .002, (-1.88, ys[0], .40), (-1.50, ys[1], .50), lambda x, y, z: np.full(x.shape, RED))
 if not want('anchors'):
@@ -294,7 +295,12 @@ anchors = {
     'wiper': [[above(1.105, .10), above(.985, -.19)], [above(1.030, .540), above(.985, .27)]],
     'blade': [[above(x, y) for x, y in zip(np.linspace(a, b, 5), np.linspace(c, d, 5))] for a, b, c, d in ((1.045, .885, .02, -.545), (.955, 1.060, .555, .13))],
     'rear_wiper': [behind(0, 1.160), behind(.18, 1.178)], 'rear_blade': [behind(y, z) for y, z in zip(np.linspace(.02, .335, 5), np.linspace(1.186, 1.172, 5))],
-    'fog_front': ahead(.665, .435), 'projector': ahead(.700, .770),
+    'fog_front': ahead(.665, .435), 'projector': F.lift([(1080.5, 567.5)], .030)[0].tolist(),
+    'strip': [[(p + 0.).tolist() + normal(p) for p in F.lift([(F.STRIP[0][0] * (1 - t) * (1 - h) + F.STRIP[1][0] * t * (1 - h) + F.STRIP[2][0] * t * h + F.STRIP[3][0] * (1 - t) * h,
+                                                              F.STRIP[0][1] * (1 - t) * (1 - h) + F.STRIP[1][1] * t * (1 - h) + F.STRIP[2][1] * t * h + F.STRIP[3][1] * (1 - t) * h) for t in np.linspace(0, 1, 19)], .020)]
+              for h in np.linspace(0, 1, 5)],
+    'fog_rim': [ahead(.655 + (y - .655) * .87, .436 + (z - .436) * .84) for y, z in F.loop_points(F.FOG)],
+    'fog_ribs': [[ahead(y, z) for y, z in r] for r in (((.722, .463), (.705, .468), (.660, .469), (.606, .465)), ((.716, .412), (.704, .407), (.665, .404), (.615, .400)))],
     'belt': [[side(x, F.belt_z(x) + .004) for x in np.linspace(a, b, 24)] for a, b in ((.770, -.232), (-.262, -1.185))],
     'grille': [[ahead(y, z) for y in np.linspace(-.48, .48, 97)] for z in np.linspace(.42, .755, 18)],
     'grille_rim': [ahead(*p) for p in F.outline_points(F.GRILLE)],

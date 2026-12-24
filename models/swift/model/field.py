@@ -10,7 +10,7 @@ Published figures: 3.860 m long, 1.735 m wide, 1.520 m tall, 2.450 m wheelbase o
 details read from the maker's photographs.
 """
 import numpy as np
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import spline_filter, map_coordinates
 
 WHEELBASE = 2.450
@@ -32,6 +32,16 @@ def curve(xs, ys):
     f = PchipInterpolator(xs[order], ys[order], extrapolate=True)
     lo, hi = min(xs), max(xs)
     return lambda x: f(np.clip(x, lo, hi))
+
+
+def flowing(xs, ys, soft):
+    """A curve whose bend also changes gradually, so reflections run across it without a break. `soft` is the smoothing length."""
+    f, lo, hi = curve(xs, ys), min(xs), max(xs)
+    t = np.linspace(lo, hi, 1200)
+    k = np.arange(-4, 4.01, .1)
+    w = np.exp(-k * k / 2)
+    v = sum(a * f(t + b * soft) for a, b in zip(w, k)) / w.sum()
+    return CubicSpline(t, v)
 
 
 def smin(a, b, k):
@@ -117,9 +127,9 @@ def bow(x, z, ay):
 
 
 # Half width of the side over the wheels, as a function of height.
-flank = curve([.10, .20, .26, .35, .50, .62, .72, .80, .87, .92, .96, 1.00, 1.035, 1.08, 1.17, 1.28, 1.37, 1.44, 1.52, 1.75],
-              [.760, .800, .832, .850, .8625, .8675, .866, .860, .848, .831, .806, .772, .744, .724, .686, .640, .598, .560, .515, .40])
-belt_side = curve([1.9, 1.2, .8, .3, -.4, -.9, -1.3, -1.9], [.030, .012, .003, 0, 0, .004, .020, .055])
+flank = flowing([.10, .20, .26, .35, .50, .62, .72, .80, .87, .92, .96, 1.00, 1.035, 1.08, 1.17, 1.28, 1.37, 1.44, 1.52, 1.75],
+              [.760, .800, .832, .850, .8625, .8675, .866, .860, .848, .831, .806, .772, .744, .724, .686, .640, .598, .560, .515, .40], .012)
+belt_side = flowing([2.3, 1.9, 1.2, .8, .3, -.4, -.9, -1.3, -1.9, -2.3], [.030, .030, .012, .003, 0, 0, .004, .020, .055, .055], .05)
 
 
 def half_width(x, z):
@@ -129,6 +139,10 @@ def half_width(x, z):
     line = .435 - .055 * np.clip(x + .1, -.8, .8)               # pressed line low in the doors, rising to the back
     w = w - .013 * waist * sstep(.012, -.030, z - line) * sstep(.30, .36, z)
     return w - belt_side(x) * sstep(.86, 1.05, z)
+
+
+crease_up = curve([0, .43, .48, .576, .70, .774, .823, .95], [.612, .612, .614, .621, .622, .633, .656, .70])
+crease_low = curve([0, .21, .309, .459, .549, .62, .70, .80, .95], [.405, .407, .410, .421, .430, .400, .368, .355, .35])
 
 
 def lower_outer(x, y, z):
@@ -142,6 +156,11 @@ def lower_outer(x, y, z):
     high = sstep(1.05, 1.32, z)
     k = (.085 * sstep(.9, 1.7, x) + .070 * sstep(-1.1, -1.6, x) + .050) * (1 - high) + .085 * high
     f = smax(side, end, k)
+    # The bumper is hollowed between a crease under the lamp and one that runs out of the fog lamp's inner corner.
+    a, b = crease_up(ay), crease_low(ay)
+    nose = sstep(1.62, 1.74, x) * sstep(.86, .80, ay)
+    f = f + nose * (.0125 * sstep(a, a - .050, z) * sstep(b, b + .055, z) * (.35 + .65 * sstep(.30, .50, ay))
+                    - .0030 * np.exp(-((z - a) / .016) ** 2) * sstep(.44, .52, ay) - .0030 * np.exp(-((z - b) / .016) ** 2) * sstep(.62, .52, ay))
     # A flat lip round each wheel arch, standing a little proud of the wing.
     for ax, ar, az in ARCHES:
         r = np.sqrt((x - ax) ** 2 + (z - az) ** 2)
@@ -211,35 +230,76 @@ def poly_yz(pts, r=.006):
     return lambda y, z: rounded(np.abs(y), z, *q)
 
 
-# Headlamp: its shape from the front, and its lower rear edge from the side.
-_lampF = poly_yz([(.98, .850), (.640, .842), (.575, .772), (.502, .682), (.522, .660), (.600, .636), (.98, .600)], .006)
-_lampL = curve([1.40, 1.451, 1.545, 1.640, 1.720, 1.795, 1.880, 2.0], [.890, .848, .778, .712, .668, .640, .622, .600])
+# The lamp was traced on the maker's front three-quarter photograph. Its camera, solved from marked points, carries the
+# outlines from the picture (in pixels) on to the skin.
+_EYE, _VIEW, _LENS, _MID = np.array([4.66088, -3.20591, 0.8328]), np.array([[0.60993, 0.79239, -0.01008], [0.00329, -0.01525, -0.99988], [-0.79245, 0.60982, -0.01191]]), 1848.26, (1000., 562.)
 
 
-def lamp_low(x, z):
-    """Height above the lamp's lower edge, measured roughly square to it."""
-    return (z - _lampL(x)) * (.80 + .18 * sstep(1.62, 1.80, x))
+def shot(x, y, z):
+    """Where a point shows in the photograph, and the metres one pixel covers there. The left lamp is the right one mirrored."""
+    p = [x - _EYE[0], -np.abs(y) - _EYE[1], z - _EYE[2]]
+    a, b, d = (row[0] * p[0] + row[1] * p[1] + row[2] * p[2] for row in _VIEW)
+    d = np.maximum(d, .5)
+    return _MID[0] + _LENS * a / d, _MID[1] + _LENS * b / d, d / _LENS
+
+
+def shot_sd(x, y, z, pts, r):
+    u, v, k = shot(x, y, z)
+    return rounded(u, v, *outline(pts, r)) * k
+
+
+LAMP = [(996, 522), (1080, 523.5), (1107, 531), (1143, 552), (1180, 572), (1210, 590), (1232, 605.5), (1218, 618), (1199, 629.5), (1143, 627), (1100, 624), (1081, 615.5), (1060, 597.5), (1030, 563.5), (1007.5, 541)]
+DRL = [(1022.4, 548), (1039, 546.5), (1090.5, 590), (1204, 601.3), (1209, 606), (1201, 608.3), (1078, 601)]
+STRIP = [(1097, 608.5), (1207, 612.5), (1196, 625), (1107, 619)]        # the clear strip under it: two ends, top and bottom
+
+
+def to_skin(x, y, z, e=.002):
+    """The nearest point on the skin, so that an outline cuts square through it instead of along the camera's line of sight."""
+    f = lower_outer(x, y, z)
+    g = [(lower_outer(x + a, y + b, z + c) - f) / e for a, b, c in ((e, 0, 0), (0, e, 0), (0, 0, e))]
+    k = np.clip(f, -.05, .05) / np.maximum(g[0] ** 2 + g[1] ** 2 + g[2] ** 2, .25)
+    return x - g[0] * k, y - g[1] * k, z - g[2] * k
 
 
 def headlamp_sd(x, y, z):
-    f = np.maximum(_lampF(y, z), -lamp_low(x, z))
+    if np.max(x) < 1.30:
+        return np.maximum(1.42 - x, np.zeros(np.broadcast(x, y, z).shape))
+    f = np.maximum(shot_sd(*to_skin(x, y, z), LAMP, 2.0), .40 - np.abs(y))
     return np.maximum(f, .016 - sd_poly(x, y, _BONNET))        # clear of the bonnet's edge
 
 
 def drl_sd(x, y, z):
-    """The boomerang daytime lamp inside the headlamp."""
-    q = lamp_low(x, z)
-    f = np.maximum(np.abs(q - .056) - .0125, headlamp_sd(x, y, z) + .016)
-    return np.maximum(f, z - .815)
+    """The L-shaped daytime lamp inside the headlamp."""
+    return np.maximum(shot_sd(x, y, z, DRL, 1.2), headlamp_sd(x, y, z) + .010)
 
 
-GRILLE = [(-.05, .752), (.20, .750), (.345, .740), (.425, .718), (.470, .672), (.472, .615), (.440, .545), (.372, .462), (.320, .428), (-.05, .422)]
+def bezel_sd(x, y, z):
+    """Rounded square frame round the projector."""
+    u, v, k = shot(x, y, z)
+    a, b = np.abs(u - 1080.5) - 9.5, np.abs(v - 567.5) - 11.5
+    q = np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0) - 5.5
+    return np.maximum(np.abs(q) - 1.1, shot_sd(x, y, z, LAMP, 2.0) / k + 4) * k
+
+
+def lift(pixels, depth):
+    """Points of the photograph carried back to the skin, `depth` below it, on the left side."""
+    p = np.array(pixels, float)
+    d = np.stack([(p[:, 0] - _MID[0]) / _LENS, (p[:, 1] - _MID[1]) / _LENS, np.ones(len(p))], 1) @ _VIEW
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    t = np.full(len(p), 1.8)
+    for _ in range(300):
+        q = _EYE + d * t[:, None]
+        t += np.clip((outer(*q.T) + depth) * .5, -.02, .02)
+    return (_EYE + d * t[:, None]) * (1, -1, 1)
+
+
+GRILLE = [(-.05, .734), (.175, .731), (.288, .720), (.382, .696), (.427, .672), (.441, .640), (.441, .600), (.425, .550), (.384, .512), (.333, .475), (.285, .448), (.235, .436), (-.05, .434)]
 grille_sd = poly_yz(GRILLE, .020)
 INTAKE = [(-.05, .386), (.375, .386), (.445, .372), (.395, .312), (.30, .298), (-.05, .294)]
 intake_sd = poly_yz(INTAKE, .010)
 FOG = [(.526, .432), (.590, .500), (.650, .508), (.742, .494), (.758, .440), (.742, .376), (.610, .372)]
 fog_sd = poly_yz(FOG, .010)
-skid = curve([0, .43, .50, .585, .66, .72, .95], [.392, .390, .372, .326, .262, .215, .15])     # top of the black lower lip
+skid = curve([0, .43, .50, .576, .644, .70, .95], [.392, .388, .355, .295, .236, .185, .15])     # top of the black lower lip
 
 # Tail lamps: from behind, and their slanted front edge on the side.
 _tailF = poly_yz([(.582, 1.008), (.511, .802), (.520, .790), (.98, .776), (.98, 1.020)], .006)
@@ -355,7 +415,7 @@ def solid(x, y, z):
     joint = sstep(1.38, 1.41, z) * sstep(.42, .38, x) * sstep(-1.205, -1.19, x)
     f = f + .005 * joint * np.exp(-((ay - gutter_y(x)) / .006) ** 2)
     front, rear = 1.0 - x, x + 1.0
-    f = recess(f, np.maximum(headlamp_sd(x, y, z), front), .030)
+    f = recess(f, np.maximum(headlamp_sd(x, y, z), front), .036)
     f = recess(f, np.maximum(grille_sd(y, z), front), .060, .008)
     f = recess(f, np.maximum(intake_sd(y, z), front), .060, .008)
     f = recess(f, np.maximum(fog_sd(y, z), front + .3), .026, .010)
@@ -451,6 +511,18 @@ def outline_points(half, step=.012, r=.020):
     t = np.linspace(0, d[-1], int(d[-1] / step) + 1)[:-1]
     q = np.vstack([p, p[:1]])
     return [(float(np.interp(a, d, q[:, 0])), float(np.interp(a, d, q[:, 1]))) for a in t]
+
+
+def loop_points(half, step=.010, r=.010):
+    """Points round an outline that lies wholly on one side."""
+    from skimage.measure import find_contours
+    pts, r = outline(half, r)
+    ys, zs = np.arange(.45, .85, .002), np.arange(.30, .60, .002)
+    c = max(find_contours(rounded(*np.meshgrid(ys, zs, indexing='ij'), pts, r), 0), key=len)[:-1]
+    p = np.stack([ys[0] + c[:, 0] * .002, zs[0] + c[:, 1] * .002], 1)
+    q = np.vstack([p, p[:1]])
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
+    return [(float(np.interp(a, d, q[:, 0])), float(np.interp(a, d, q[:, 1]))) for a in np.linspace(0, d[-1], int(d[-1] / step) + 1)[:-1]]
 
 
 def surface(fn, start, direction, length=.6, steps=60):

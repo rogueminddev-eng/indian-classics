@@ -9,7 +9,7 @@ swift.blend and exports swift.glb.
 """
 import json
 import sys
-from math import copysign, cos, sin, pi, radians, sqrt
+from math import copysign, cos, hypot, sin, pi, radians, sqrt
 from pathlib import Path
 
 import bmesh
@@ -40,7 +40,7 @@ car = bpy.data.collections.new('Swift')
 scene.collection.children.link(car)
 
 
-def material(name, rgb, metal=0., rough=.4, coat=0., alpha=1., transmission=0., glow=0.):
+def material(name, rgb, metal=0., rough=.4, coat=0., alpha=1., transmission=0., glow=0., sheen=.5):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.diffuse_color = (*rgb, alpha)
     p = m.node_tree.nodes['Principled BSDF']
@@ -51,6 +51,7 @@ def material(name, rgb, metal=0., rough=.4, coat=0., alpha=1., transmission=0., 
     p.inputs['Coat Roughness'].default_value = .05
     p.inputs['Transmission Weight'].default_value = transmission
     p.inputs['Alpha'].default_value = alpha
+    p.inputs['Specular IOR Level'].default_value = sheen
     if glow:
         p.inputs['Emission Color'].default_value = (*rgb, 1)
         p.inputs['Emission Strength'].default_value = glow
@@ -60,7 +61,7 @@ def material(name, rgb, metal=0., rough=.4, coat=0., alpha=1., transmission=0., 
 
 
 M = {
-    'paint': material('Swift paint', (.50, .008, .006), .25, .26, 1.),
+    'paint': material('Swift paint', (.50, .008, .006), .60, .36, 1.),
     'roof': material('Swift roof paint', (.010, .011, .014), .2, .20, 1.),
     'trim': material('Cabin trim', (.045, .045, .048), 0, .65),
     'seal': material('Window rubber', (.018, .018, .02), 0, .55),
@@ -70,7 +71,7 @@ M = {
     'under': material('Underbody', (.02, .02, .022), 0, .8),
     'tyre': material('Tyre rubber', (.009, .009, .01), 0, .7),
     'wheel': material('Machined alloy', (.80, .80, .81), .9, .24),
-    'lens': material('Headlamp glass', (.30, .33, .36), 0, .03, 0, .22, 1),
+    'lens': material('Headlamp glass', (.93, .95, .97), 0, .03, 0, .10, 1, sheen=.15),
     'lampglass': material('Headlamp', (.24, .25, .27), .6, .34, .2, 1, 0, .02),
     'badge': material('Badge metal', (.72, .66, .55), .7, .3),
     'reflector': material('Reflector', (.95, .95, .95), 1, .22),
@@ -95,8 +96,9 @@ M.update({
     'needle': material('Dial needle', (.75, .06, .015), 0, .4),
 })
 M.update({
-    'smoke': material('Lamp housing', (.008, .009, .011), 0, .50),
+    'smoke': material('Lamp housing', (.008, .009, .011), 0, .70, sheen=.06),
     'gloss': material('Gloss black', (.008, .008, .009), .1, .16, 1.),
+    'flasher': material('Lamp reflector', (.34, .35, .37), .80, .20, .2, 1, 0, .01),
     'drl': material('Daytime lamp', (.90, .93, .96), 0, .18, 0, 1, 0, .25),
     'silver': material('Satin silver', (.55, .56, .58), .85, .30),
     'grey': material('Skid plate grey', (.10, .102, .108), .4, .42),
@@ -161,7 +163,7 @@ def load_part(name, parent=None, sharp=38, swap={}):
     d = np.hypot(rx, rz) + 1e-9
     inward = -(n[:, 0] * rx + n[:, 2] * rz) / d
     wheelhouse = (d < .40) & ((np.abs(cen[:, 1]) < .82) | (inward > .45))
-    under = (fm == 0) & (n[:, 2] < -.55) & (cen[:, 2] < .45)   # true underbody only, not ledges under the lamps
+    under = (fm == 0) & (n[:, 2] < np.where(cen[:, 0] > 1.55, -.86, -.55)) & (cen[:, 2] < np.where(cen[:, 0] > 1.55, .26, .45))   # true underbody only, not ledges under the lamps
     slots = [M[swap.get(k, k)] for k in IDS] + [M['roof'], M['amber'], M['lampglass'], M['tail'], M['smoke'], M['under']]
     fm = np.where(under, 11, fm)
     used = sorted(set(fm.tolist()))
@@ -202,7 +204,7 @@ def load_part(name, parent=None, sharp=38, swap={}):
         mod = ob.modifiers.new('Decimate', 'DECIMATE')
         kept = int(protect[f].any(1).sum())
         # The budget applies to the open panels only; the protected bands stay as they are.
-        mod.ratio = min(1, (kept + (len(f) - kept) * ratio * (4 if name.endswith('lass') else 1.6 if name.startswith(('Door', 'Bonnet', 'Tailgate', 'Boot')) else 1)) / len(f))
+        mod.ratio = min(1, (kept + (len(f) - kept) * ratio * (4 if name.endswith('lass') else 5 if name.startswith(('Door', 'Bonnet', 'Tailgate', 'Boot')) else 1)) / len(f))
         print('PART', name, 'faces', len(f), 'kept', kept, 'ratio', round(mod.ratio, 3))
         mod.vertex_group = group.name
         mod.vertex_group_factor = 1.0
@@ -451,7 +453,7 @@ def text_object(name, body, size, frame, mat, depth=.0012, parent=None):
     cu.extrude = depth
     cu.align_x, cu.align_y = 'CENTER', 'CENTER'
     cu.space_character = 1.05
-    cu.offset = size * .022 if body in ('SWIFT', *'SWIFT') and globals().get('HEAVY') else 0
+    cu.offset = size * .036 if body in ('SWIFT', *'SWIFT') and globals().get('HEAVY') else 0
     tmp = bpy.data.objects.new(name + ' tmp', cu)
     scene.collection.objects.link(tmp)
     bpy.context.view_layer.update()
@@ -642,39 +644,49 @@ def inside(y, z):
     return c
 
 
+# Each column steps up from the one inside it, so the bright edges run as stairs from the middle outwards; the
+# slopes that would close the hexagons are there too, but set back and dark.
 blades, webs = [], []
-PW, PH = .118, .0415
-for r in range(-1, 9):
-    for c in range(-5, 6):
-        cy, cz = (c + .5 * (r % 2)) * PW, .438 + r * PH
-        # One cell's floor: a flat blade whose ends hook down to the next row.
-        pts = [(cy - PW * .50, cz - PH * .50), (cy - PW * .33, cz), (cy + PW * .33, cz), (cy + PW * .50, cz - PH * .50), (cy + PW * .50, cz - PH)]
-        for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
-            n = 4 if z0 == z1 else 2
-            for i in range(n):
-                q = [(y0 + (y1 - y0) * t, z0 + (z1 - z0) * t) for t in (i / n, (i + 1) / n)]
-                if not all(inside(*w) for w in q):
-                    continue
-                p0, p1 = (Vector((skin_x(*w) - .020, *w)) for w in q)
-                d = (p1 - p0).normalized() * .0012
-                webs.append(bar(p0 - d, p1 + d, .0055, .030, .0015, (1, 0, 0)))
-                if z0 == z1:
-                    blades.append(bar(p0 - d + Vector((.0150, 0, .0008)), p1 + d + Vector((.0150, 0, .0008)), .0062, .0035, .001, (1, 0, 0)))
+PW, PH, RISE = .080, .0540, .0275
+
+
+def run(q0, q1, back, *shape):
+    n = max(1, round(hypot(q1[0] - q0[0], q1[1] - q0[1]) / .012))
+    for i in range(n):
+        q = [(q0[0] + (q1[0] - q0[0]) * t, q0[1] + (q1[1] - q0[1]) * t) for t in (i / n, (i + 1) / n)]
+        if all(inside(*w) for w in q):
+            p0, p1 = (Vector((skin_x(*w) - back, *w)) for w in q)
+            d = (p1 - p0).normalized() * .0009
+            yield bar(p0 - d, p1 + d, *shape, (1, 0, 0))
+
+
+for c in range(-6, 7):
+    side = 1 if c >= 0 else -1
+    for k in range(-6, 5):
+        cy, cz = c * PW, .612 + k * PH + abs(c) * RISE
+        flat = (cy - .030, cz), (cy + .030, cz)
+        slopes = [((cy + .030 * o, cz), (cy + .050 * o, cz + RISE)) for o in ((1, -1) if c == 0 else (side,))]
+        falls = [((cy + .030 * o, cz), (cy + .050 * o, cz + RISE - PH)) for o in ((1, -1) if c == 0 else (side,))]
+        for q in [flat] + slopes:
+            webs += run(*q, .026, .0042, .034, .0012)
+            blades += run(*q, .0085, .0036, .0030, .0010)
+        for q in falls:
+            webs += run(*q, .034, .0060, .022, .0012)
 mesh_object('Grille net', merged(*webs), 'gloss', sharp=50)
 mesh_object('Grille edges', merged(*blades), 'grey', sharp=50)
-mesh_object('Grille surround', sweep([p + Vector((-.002, 0, 0)) for p in rimpts], superellipse(.0085, .0085, 3, 14), (1, 0, 0), closed=True), 'gloss', sharp=60)
-low = [p + Vector((.0050, 0, 0)) for p in rimpts if p.z < .610]
+mesh_object('Grille surround', sweep([p + Vector((-.002, 0, 0)) for p in rimpts], superellipse(.0085, .0075, 3, 14), (1, 0, 0), closed=True), 'grey', sharp=60)
+low = [p + Vector((.0050, 0, 0)) for p in rimpts if p.z < .630]
 cut = max(range(len(low)), key=lambda i: (low[(i + 1) % len(low)] - low[i]).length)
 low = low[cut + 1:] + low[:cut + 1]
-mesh_object('Grille bright edge', sweep(low, superellipse(.0055, .0042, 3, 12), (1, 0, 0), scale=end_taper(low, .10, .15)), 'silver', sharp=60)
+mesh_object('Grille bright edge', sweep(low, superellipse(.0070, .0062, 3, 14), (1, 0, 0), scale=end_taper(low, .10, .15)), 'silver', sharp=60)
 mesh_object('Radiator', rbox((.02, .80, .34), .004, Matrix.Translation((1.880, 0, .58))), 'black')
 # Lower intake: two bars and upright ties, over the grey skid edge.
 row = [Vector(p[:3]) for p in anchors['intake']]
-bars = [sweep([p + Vector((-.030, 0, dz)) for p in row if abs(p.y) < w], superellipse(.0045, .010, 3, 12), (1, 0, 0)) for dz, w in ((.016, .37), (-.014, .33))]
+bars = [sweep([p + Vector((-.030, 0, dz)) for p in row if abs(p.y) < w], superellipse(.0045, .010, 3, 12), (1, 0, 0)) for dz, w in ((-.020, .33),)]
 bars += [rbox((.012, .006, .080), .002, Matrix.Translation((skin_x(y, .43) - .036, y, .339))) for y in (-.27, -.135, 0, .135, .27)]
 mesh_object('Intake bars', merged(*bars), 'black')
 lip = [Vector(p[:3]) + Vector((.001, 0, 0)) for p in anchors['lip']]
-mesh_object('Skid edge', sweep(lip, superellipse(.0110, .0075, 2.8, 16), (1, 0, 0), scale=end_taper(lip, .10, .15)), 'grey', sharp=60)
+mesh_object('Skid edge', sweep(lip, superellipse(.0110, .0075, 2.8, 16), (1, 0, 0), scale=end_taper(lip, .10, .15)), 'silver', sharp=60)
 
 # Badges. The name is set in wide, leaning capitals.
 BOLD = Matrix(((1.42, .42, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
@@ -700,24 +712,61 @@ cabin.glyphs(globals(), 'Badge swift', [(c, .033, axis_frame(along(t)[0] + along
 for s, sy in (('L', 1), ('R', -1)):
     load_part('Headlamp back ' + s, sharp=60)
     load_part('Headlamp DRL ' + s, sharp=60)
+    load_part('Headlamp bezel ' + s, sharp=60, swap={'glass': 'gloss'})
     ob = bpy.data.objects['Headlamp DRL ' + s]
     ob.data.materials.clear()
     ob.data.materials.append(M['drl'])
     load_part('Headlamp lens ' + s, sharp=60, swap={'glass': 'lens'})
     load_part('Tail lamp ' + s, sharp=60)
     load_part('Reflector ' + s, sharp=60)
-    # Projector: a lens in a dark tunnel, high in the lamp.
+    # Projector: a lens in a dark tunnel, in the corner of the L.
     a = anchors['projector']
-    p = Vector((a[0] - .034, sy * a[1], a[2]))
+    p = Vector((a[0] + .004, sy * a[1], a[2]))
     f = axis_frame(p, (1, sy * .10, 0))
-    mesh_object('Headlamp projector ' + s, lathe([(0, .0235), (.010, .0222), (.018, .0180), (.0225, .0120), (.0225, 0)], 40, f), 'reflector')
-    mesh_object('Headlamp shroud ' + s, lathe([(.0230, .004), (.0245, .0165), (.0300, .0215), (.0325, .0190), (.0325, -.010)], 40, f, cap=False), 'gloss')
-    # Round LED fog lamp in its black pocket.
+    mesh_object('Headlamp projector ' + s, lathe([(0, .0120), (.008, .0110), (.0145, .0080), (.0185, .0030), (.0190, -.006)], 40, f), 'reflector')
+    mesh_object('Headlamp shroud ' + s, lathe([(.0195, -.006), (.0205, .0040), (.0225, .0060), (.0240, .0040), (.0245, -.020)], 40, f, cap=False), 'gloss')
+    # The clear strip under the L is a field of small tilted mirrors, which light up as the indicator.
+    def tiles(bm, q=np.array(anchors['strip']) * ([1, sy, 1] * 2)):
+        rng = np.random.default_rng(7)
+        for i in range(q.shape[0] - 1):
+            for j in range(q.shape[1] - 1):
+                c = [q[i, j], q[i, j + 1], q[i + 1, j + 1], q[i + 1, j]]
+                mid = sum(k[:3] for k in c) / 4
+                n = Vector(c[0][3:6])
+                vs = [bm.verts.new(Vector(mid + (k[:3] - mid) * .93) + n * float(rng.uniform(-.0016, .0024))) for k in c]
+                top = bm.verts.new(Vector(mid) + n * float(rng.uniform(.0010, .0036)))
+                for u in range(4):
+                    v = (vs[u], vs[(u + 1) % 4], top)
+                    bm.faces.new(v if sy > 0 else v[::-1])
+    mesh_object('Headlamp indicator ' + s, tiles, 'flasher', smooth=False)
+    # Fog lamp: a rounded square of cut glass between two ribs, in a framed black pocket.
     a = anchors['fog_front']
-    p = Vector((a[0] - .034, sy * a[1], a[2]))
-    f = axis_frame(p, (1, sy * .22, 0))
-    mesh_object('Fog lamp ' + s, lathe([(0, .0170), (.018, .0155), (.0285, .0105), (.0300, .0040), (.0300, -.012)], 40, f), 'lampglass')
-    mesh_object('Fog lamp ring ' + s, lathe([(.0305, -.010), (.0310, .0090), (.0350, .0120), (.0390, .0060), (.0395, -.010)], 40, f, cap=False), 'black')
+    p = Vector((a[0] - .024, sy * a[1], a[2]))
+    f = axis_frame(p, (1, sy * .30, 0))
+
+    def cut_glass(bm, f=f):
+        rng, n, g = np.random.default_rng(3), 7, {}
+        for i in range(n + 1):
+            for j in range(n + 1):
+                a_, b_ = 2 * i / n - 1, 2 * j / n - 1
+                k = 1 / (1 + (abs(a_) ** 4 + abs(b_) ** 4) ** .25 - max(abs(a_), abs(b_))) if a_ or b_ else 1
+                a_, b_ = a_ * k, b_ * k
+                r = min(1, max(abs(a_), abs(b_)))
+                g[i, j] = bm.verts.new(f @ Vector((.0235 * a_, .0225 * b_, .0125 - .008 * r ** 3 + (float(rng.uniform(-.0014, .0014)) if r < .9 else -.004))))
+        for i in range(n):
+            for j in range(n):
+                q = g[i, j], g[i + 1, j], g[i + 1, j + 1], g[i, j + 1]
+                for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if (i + j) % 2 else ((q[0], q[1], q[3]), (q[1], q[2], q[3])):
+                    bm.faces.new(t)
+    mesh_object('Fog lamp ' + s, cut_glass, 'flasher', smooth=False)
+    ring = [f @ Vector((.0255 * copysign(abs(cos(t)) ** .5, cos(t)), .0245 * copysign(abs(sin(t)) ** .5, sin(t)), .003)) for t in np.linspace(0, 2 * pi, 48, endpoint=False)]
+    mesh_object('Fog lamp ring ' + s, sweep(ring, superellipse(.0022, .0075, 3, 10), (1, 0, 0), closed=True), 'black')
+    rim = [Vector((q[0] - .007, sy * q[1], q[2])) for q in anchors['fog_rim']]
+    ribs = []
+    for r in anchors['fog_ribs']:
+        w = [Vector((q[0] - .015, sy * q[1], q[2])) for q in r]
+        ribs.append(sweep(w, superellipse(.0034, .0060, 2.6, 12), (1, 0, 0)))
+    mesh_object('Fog lamp frame ' + s, merged(sweep(rim, superellipse(.0034, .0050, 2.6, 12), (1, 0, 0), closed=True), *ribs), 'black')
 a = anchors['stop']
 f = face_frame(Vector(a[:3]), a[3:6])
 mesh_object('High stop lamp', prism([(-.098, -.010), (.098, -.010), (.084, .010), (-.084, .010)], .014, f @ Matrix.Translation((.0035, 0, 0)), .003), 'tail')

@@ -164,13 +164,12 @@ VEHICLES = {
         sure=['Photographs show red over dark amber over clear in the tail lamp; the model paints the middle band red, but it lights amber.'],
         guess=['No separate front sidelamp is modelled, so the position lamp is a small bulb inside the headlamp.', 'No plate lamp is modelled.']),
     'swift': car(
-        tech='led', kelvin=6000, doors=['FL', 'FR', 'RL', 'RR'],
+        tech='led', kelvin=6600, doors=['FL', 'FR', 'RL', 'RR'],
         lamps=pair(lens('Head_{s}', 'Headlamp lens {s}'),
                    lamp('HeadLow_{s}', 'Headlamp projector {s}', kind='low', lens='Head_{s}'),
                    lamp('HeadHigh_{s}', 'Headlamp projector {s}', kind='high', lens='Head_{s}'),
                    lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'),
-                   lens('Indicator_F{s}', 'Headlamp back {s}', mat='Headlamp', x=(1.72, 9)),
-                   lamp('Indicator_F{s}', part('Headlamp back {s}', mat='Headlamp', x=(1.72, 9)), kind='indicator'))
+                   lens('Indicator_F{s}', 'Headlamp indicator {s}'), lamp('Indicator_F{s}', 'Headlamp indicator {s}', kind='indicator'))
         + both('FogFront_{s}', 'Fog lamp {s}', 'fog') + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
         + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'),
                lens('Indicator_R{s}', 'Tail lamp {s}', mat='Headlamp', z=(0, .860)),

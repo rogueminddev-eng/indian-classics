@@ -77,6 +77,21 @@ export const VEHICLES = {
       ['Forest green', '#24503f', '#173c2e', '#173c2e', '#eeede6'],
     ],
   },
+  swift: {
+    kind: 'car', name: 'Swift', full: 'Maruti Suzuki Swift', years: '2024 onwards', stage: '#c9ccd1', ink: 'dark',
+    file: 'swift.glb', prefix: 'swift-',
+    ...archives('swift'),
+    tagline: 'The hatchback India has been buying since 2005, in its fourth generation.',
+    halfLength: 1.95,
+    paints: [
+      ['Sizzling red, black roof', 'linear-gradient(#17191d 0 42%, #c1121c 42%)', '#a80a14', '#101216'],
+      ['Luster blue, black roof', 'linear-gradient(#17191d 0 42%, #1c4fc0 42%)', '#123da6', '#101216'],
+      ['Pearl white, black roof', 'linear-gradient(#17191d 0 42%, #efeee9 42%)', '#e6e4de', '#101216'],
+      ['Novel orange', '#d9411a', '#c4300d'],
+      ['Magma grey', '#5d6063', '#4a4d50'],
+      ['Splendid silver', '#b8bbbd', '#a9adb0'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

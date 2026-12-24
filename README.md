@@ -11,6 +11,7 @@ A 3D showroom of famous Indian cars and motorcycles, modelled in code with [Blen
 | Maruti 800 (1986 to late 1990s shape) | 3.35 m | 3.335 m |
 | Tata Nano (2008 to 2014 body) | 3.10 m | 3.099 m |
 | Maruti Omni (1998 onwards nose) | 3.35 m | 3.37 m |
+| Maruti Suzuki Swift (2024 onwards) | 3.85 m | 3.86 m |
 | Royal Enfield Bullet 350 (cast-iron engine) | 2.08 m | 2.12 m |
 | Royal Enfield Classic 350 (twin-disc, single seat) | 2.15 m | 2.16 m |
 | Royal Enfield Himalayan 450 (spoked wheels) | 2.245 m | 2.245 m |

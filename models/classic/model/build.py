@@ -716,13 +716,14 @@ for s, k in (('L', 1), ('R', -1)):
     g = axis_frame(at(k * .076, .383, 1.012), (1, k * .10, -.06))
     mesh_object('Pilot lamp rim ' + s, lathe([(0, -.046), (.010, -.042), (.0165, -.028), (.0195, -.008), (.0195, .003), (.016, .005), (.0155, .002)], 36, g), 'chrome', steer)
     mesh_object('Pilot lamp ' + s, lathe([(.0158, .002), (.0125, .009), (.006, .012), (0, .013)], 32, g), 'lens', steer)
-up = Vector((-.40, 0, 1)).normalized()
-g = axis_frame(Vector((.366, 0, 1.0265)), up)
+up = Vector((-.28, 0, 1)).normalized()
+g = axis_frame(Vector((.3645, 0, 1.0400)), up)
 mesh_object('Speedometer rim', lathe([(.046, -.030), (.0475, .004), (.0445, .009), (.041, .006)], 64, g), 'chrome', steer)
 mesh_object('Speedometer', lathe([(.0415, .004), (0, .004)], 64, g), 'dial', steer)
 mesh_object('Speedometer marks', merged(*[bar(g @ Vector((q * cos(a), q * sin(a), .0046)), g @ Vector((.037 * cos(a), .037 * sin(a), .0046)), .0012, .0006, 0, up) for i, a in enumerate(np.linspace(-2.2, 2.2, 25)) for q in (.030 if i % 2 == 0 else .034,)],
                                         bar(g @ Vector((0, 0, .0054)), g @ Vector((-.018, -.024, .0054)), .0018, .0006, 0, up), lathe([(.004, .004), (.004, .006), (0, .006)], 16, g)), 'ink', steer)
 for nm, y, mat in (('Ammeter', -.048, 'dial'), ('Ignition lock', .048, 'black')):
+    up = Vector((-.40, 0, 1)).normalized()
     g = axis_frame(Vector((.314, y, 1.0165)), up)
     mesh_object(nm + ' rim', lathe([(.0205, -.016), (.0205, .003), (.018, .006), (.0165, .004)], 40, g), 'chrome', steer)
     mesh_object(nm, lathe([(.0168, .003), (0, .003)], 40, g), mat, steer)
@@ -732,7 +733,7 @@ mesh_object('Ignition key slot', bar((.308, .048, 1.0180), (.320, .048, 1.0228),
 # Handlebar, grips, levers, switches and round mirrors.
 half = [(.262, .0, .996), (.262, .052, .997), (.268, .095, 1.022), (.264, .140, 1.052), (.246, .176, 1.062), (.215, .230, 1.058), (.176, .312, 1.0465), (.141, .386, 1.036)]
 full = [Vector((p[0], -p[1], p[2])) for p in half[:0:-1]] + [Vector(p) for p in half]
-mesh_object('Handlebar', tube(full, .0111, 6, up=(0, 0, 1)), 'chrome', steer)
+mesh_object('Handlebar', tube(full, .0111, 6, up=(0, 0, 1)), 'black', steer)
 mesh_object('Bar clamps', merged(*[rbox((.038, .026, .046), .009, Matrix.Translation((.264, k * .045, .990)) @ Matrix.Rotation(-.42, 4, 'Y'), 3) for k in (1, -1)], rbox((.060, .130, .018), .006, Matrix.Translation((.292, 0, .970)) @ Matrix.Rotation(-.42, 4, 'Y'), 3)), 'chrome', steer)
 for s, k in (('L', 1), ('R', -1)):
     p0, p1 = (mirror_y(p, k) for p in ((.2035, .254, 1.0550), (.139, .390, 1.0355)))
@@ -1073,7 +1074,8 @@ mesh_object('Battery case', merged(rbox((.136, .070, .170), .010, Matrix.Transla
 mesh_object('Battery bracket', merged(rbox((.120, .060, .014), .004, Matrix.Translation((-.205, .100, .524))), rod((-.244, .100, .514), (-.244, .142, .514), .013, 24)), 'cast')
 # Stands.
 mesh_object('Centre stand', merged(*[tube([(-.235, k * .092, .222), (-.300, k * .100, .206), (-.400, k * .104, .204), (-.440, k * .112, .206)], .0110) for k in (1, -1)], rod((-.235, -.105, .222), (-.235, .105, .222), .012), rod((-.330, -.102, .205), (-.330, .102, .205), .009)), 'frame')
-mesh_object('Side stand', tube([(-.040, .110, .208), (-.110, .122, .190), (-.250, .136, .184), (-.300, .150, .196), (-.345, .162, .222)], .0095), 'chrome')
+mesh_object('Side stand lug', merged(bar((-.046, .052, .227), (-.046, .114, .212), .034, .012, .003), rod((-.046, .110, .222), (-.046, .110, .196), .0085)), 'frame')
+mesh_object('Side stand', tube([(-.046, .110, .206), (-.110, .122, .190), (-.250, .136, .184), (-.300, .150, .196), (-.345, .162, .222)], .0095), 'chrome')
 mesh_object('Frame cradle', merged(rbox((.30, .120, .022), .006, Matrix.Translation((-.110, 0, .232))), rbox((.060, .170, .120), .012, Matrix.Translation((-.252, 0, .330)), 3)), 'frame')
 
 # --- Tail ---

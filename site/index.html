@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Indian Vehicles in 3D</title>
-<meta name="description" content="A 3D showroom of famous Indian cars and motorcycles. Walk around them, open the doors, steer the bikes, change the paint, switch on the lamps and download the models free.">
+<meta name="description" content="A 3D showroom of famous Indian cars and motorcycles. Walk around them, open the doors, steer the bikes, change the paint, switch on the lamps and indicators and download the models free.">
 <link rel="canonical" href="https://rogueminddev-eng.github.io/indian-classics/">
 <meta property="og:title" content="Indian Vehicles in 3D">
 <meta property="og:description" content="Ambassador, Padmini, Maruti 800, Nano, Omni, four Royal Enfields, the Harley-Davidson X440, the Honda H’ness CB350, the Triumph Scrambler 400 X, the Yezdi Adventure and the TVS Ronin: orbit, repaint and download.">
@@ -53,7 +53,10 @@ nav button:hover{border-color:currentColor}
 .about p{margin:2px 0 0;line-height:1.35}
 .tools{position:absolute;z-index:2;right:clamp(16px,3vw,40px);bottom:16px;display:flex;gap:6px}
 .tools button{width:44px;height:44px;border-radius:50%;border:1.5px solid currentColor}
+.tools.signals{bottom:68px}
 .tools button:hover{background:var(--ink);color:var(--stage)}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--stage)}
+@media (hover:none){.tools button[aria-pressed=false]:hover{background:none;color:inherit}}
 #loading{position:absolute;z-index:2;left:50%;top:60%;transform:translate(-50%,-50%);text-align:center;font-weight:650}
 #loading .bar{width:220px;height:4px;background:color-mix(in srgb,currentColor 25%,transparent);margin:10px auto 0;border-radius:2px;overflow:hidden}
 #loading .bar i{display:block;height:100%;width:0;background:currentColor;transition:width .2s}
@@ -123,6 +126,11 @@ figcaption{font-size:13px;color:var(--dim);margin-top:6px}
 #formats span{color:var(--dim);font-size:15px;line-height:1.35}
 #formats button{min-height:44px;min-width:118px;padding:0 18px;border-radius:22px;background:var(--on);color:var(--off);font-weight:700}
 #formats button:disabled{opacity:.4;cursor:default}
+.howto{margin-top:14px;border-top:1px solid var(--edge);padding-top:6px}
+.howto summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.howto summary::before{content:"+";width:1.2em;font-size:22px}.howto[open] summary::before{content:"−"}
+.howto ul{margin:10px 0 0;padding-left:1.2em;color:var(--dim)}.howto li{margin:6px 0}.howto b{color:var(--text)}
+.howto code{font-size:14px;overflow-wrap:anywhere;color:var(--text)}
 #get-status{min-height:1.5em;font-weight:650;color:var(--text)!important}
 @media (max-width:1100px){
   .controls{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}
@@ -173,6 +181,13 @@ figcaption{font-size:13px;color:var(--dim);margin-top:6px}
     <span id="load-status" role="status" class="sr"></span>
     <div id="toast" role="alert" hidden></div>
     <div id="fallback" hidden><img alt=""><p><span id="why"></span> <button id="retry" type="button">Try again</button></p></div>
+    <div class="tools signals live" role="group" aria-label="Lamps">
+      <button type="button" data-lamp="left" aria-pressed="false" aria-label="Left indicator" title="Left indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7v-4h8V9h-8z"/></svg></button>
+      <button type="button" data-lamp="hazard" aria-pressed="false" aria-label="Hazard lights" title="Hazard lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18zM12 11v4m0 2.5v.1"/></svg></button>
+      <button type="button" data-lamp="right" aria-pressed="false" aria-label="Right indicator" title="Right indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5l7 7-7 7v-4H5V9h8z"/></svg></button>
+      <button type="button" data-lamp="brake" aria-pressed="false" aria-label="Brake lights" title="Brake lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M12 10v2.5m0 2v.1"/></svg></button>
+      <button type="button" data-lamp="high" aria-pressed="false" aria-label="High beam" title="High beam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 8 3 8 7s-3 7-8 7c-1.5-4-1.5-10 0-14M9 7H3m5 3.3H3m5 3.4H3M9 17H3"/></svg></button>
+    </div>
     <div class="tools live" role="group" aria-label="Camera tools">
       <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -201,6 +216,17 @@ figcaption{font-size:13px;color:var(--dim);margin-top:6px}
     <div class="sheet-top"><h2 id="get-title">Download the <span class="car-name"></span></h2><button type="button" data-close aria-label="Close downloads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <p id="get-intro">Life-size models. GLB and OBJ come in the paint you have chosen, now <b id="get-paint"></b>.</p>
     <ul id="formats"></ul>
+    <details class="howto"><summary>How to use the lamps, doors and clips</summary>
+      <p>Every vehicle uses the same names, in every format except OBJ and STL.</p>
+      <ul>
+        <li><b>Lamps</b> are lit parts such as <code>Lamp_HeadLow_L_On</code>, <code>Lamp_Brake_On</code> and <code>Lamp_Indicator_FL_On</code>. They are hidden by a scale of 0. Set the scale to 1 to switch one on.</li>
+        <li><b>Clips</b> such as <code>Indicators_Left</code>, <code>Hazard</code>, <code>Lights_Low</code>, <code>Wheels_Roll</code>, <code>Steer_Left</code> and <code>Doors_Open</code> play in any program that plays animation.</li>
+        <li><b>Moving parts</b> turn about their own pivots: <code>Axle_</code>, <code>Door_</code> and <code>Steering_pivot</code>.</li>
+        <li><b>Light sources</b> called <code>Light_</code> are included but off. Raise their strength in your program.</li>
+        <li><b>Size</b> is real metres. In GLB files up is +Y and the front faces +X.</li>
+      </ul>
+      <p><a href="https://github.com/rogueminddev-eng/indian-classics/blob/main/docs/USING.md" rel="noopener">Full guide with examples for three.js, Blender, Godot, Unity and Unreal</a></p>
+    </details>
     <p id="get-status" role="status"></p>
     <p class="small">Free to study, render and modify. An unofficial model that is not connected with the maker; the names and badges belong to their owners.</p>
   </div>
@@ -240,6 +266,6 @@ figcaption{font-size:13px;color:var(--dim);margin-top:6px}
     <p class="small">An unofficial study for learning, not a factory model. It is not connected with the makers. Curves are matched to photographs, not taken from factory drawings; the plate lettering is made up; panel depths and hidden structure are inferred, and the ground shadow is computed once, so it stays put when the doors open or the bars turn.</p>
   </div>
 </dialog>
-<script type="module" src="./app.js?v=5"></script>
+<script type="module" src="./app.js?v=6"></script>
 </body>
 </html>

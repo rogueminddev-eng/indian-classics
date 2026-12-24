@@ -1404,8 +1404,10 @@ for sd, k in (('L', 1), ('R', -1)):
     thr = load_part('Throttle cover ' + sd, ['alloy'], keep=1.6)
     lettering('Throttle cover slot ' + sd, [[r2([(1866, 1293), (1883, 1292), (1893, 1287), (1911, 1268), (1909, 1264), (1897, 1262), (1914, 1263.5), (1914, 1269), (1896, 1291), (1884, 1295.5), (1867, 1296)], -.112)]], k, 'ink', thr, .0003, .0004, .005)
     studs('Throttle cover bolts ' + sd, [(W_(k, 1812, 1317, .1080), .0062)], k, washer='alloy')
-load_part('Oval cover', ['silver'], keep=1.6)
-mesh_object('Oval cover holes', merged(*[lathe([(.0036, -.004), (.0036, .0006), (0, .0006)], 16, axis_frame(Vector((P('L', X, Y, .152).x, .1525, P('L', X, Y, .152).z)), (0, 1, 0))) for X, Y in ((650, 353), (656, 351.2), (662, 349.4), (655, 357), (661.5, 355.4))]), 'ink')
+ov_ = load_part('Oval cover', ['silver'], keep=1.6)
+ov_.data.transform(Matrix.Translation((0, .0060, 0)))      # stands clear of the cover beside it, so its whole outline shows
+ov_.data.update()
+mesh_object('Oval cover holes', merged(*[lathe([(.0036, -.004), (.0036, .0006), (0, .0006)], 16, axis_frame(Vector((P('L', X, Y, .152).x, .1599, P('L', X, Y, .152).z)), (0, 1, 0))) for X, Y in ((650, 353), (656, 351.2), (662, 349.4), (655, 357), (661.5, 355.4))]), 'ink')
 
 # --- Tail ---
 rail = [P('R', X, Y, y) for X, Y, y in ((1262, 1064, -.1010), (1235, 1059, -.1030), (1180, 1045, -.1045), (1120, 1027, -.1050), (1086, 1008, -.1040), (1058, 976, -.0975), (1036, 946, -.0905), (1018, 924, -.0820))]
@@ -1743,6 +1745,12 @@ chain_loop(sx, sz, .0420, -AXLE_X, RR, .1080, -CY)
 cg = [(1040, 1452), (1062, 1444), (1150, 1440), (1290, 1424), (1420, 1398), (1440, 1404), (1430, 1428), (1300, 1470), (1180, 1484), (1110, 1488), (1060, 1470)]
 mesh_object('Chain guard', merged(slab(F.s('R', -.116, cg), .1160, .003, -1, .001), slab(F.s('R', -.105, [(1040, 1450), (1062, 1441), (1150, 1437), (1290, 1421), (1420, 1395), (1424, 1399), (1291, 1425.5), (1150, 1441.5), (1064, 1445.5), (1042, 1454)]), .1160, .034, -1, .0008)), 'matte')
 
+
+# Small fixings brought to the surface they sit on.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from settle import settle  # noqa: E402
+bpy.context.view_layer.update()
+settle('Oval cover holes', (0, 1, 0), .0007, only=['Oval cover'])
 
 bpy.context.view_layer.update()
 # Clearance: turn the bars and spin the wheels, testing against everything that stays put.

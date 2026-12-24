@@ -1,4 +1,4 @@
-// Turn the model on screen into download files, in the browser. Doors are exported closed, in real-world size.
+// Turn the model on screen into download files, in the browser. Doors are exported closed and lamps off, in real-world size.
 import * as THREE from './three/three.module.js'
 import {GLTFExporter} from './three/addons/exporters/GLTFExporter.js'
 import {zip} from './three/addons/libs/fflate.module.js'
@@ -14,33 +14,42 @@ function plain(attr, size) {
   for (let i = 0; i < attr.count; i++) for (let k = 0; k < size; k++) out[i * size + k] = attr.getComponent(i, k)
   return new THREE.BufferAttribute(out, size)
 }
+const isLit = o => /^Lamp_.*_On$/.test(o.name)
 function copyOf(root) {
-  const made = new Map()
+  const made = new Map(), drop = []
   const copy = root.clone(true)
   copy.position.set(0, 0, 0)
   copy.rotation.set(0, 0, 0)
   copy.traverse(o => {
+    if (o.userData.helper) { drop.push(o); return }
+    // Parts go back to where they rest, and lamps are switched off.
     if (o.userData.rest) o.quaternion.fromArray(o.userData.rest)
-    delete o.userData.rest
+    if (o.userData.home) o.position.copy(o.userData.home)
+    if (isLit(o)) o.scale.setScalar(0)
+    for (const k of ['rest', 'home', 'radius']) delete o.userData[k]
     if (!o.isMesh) return
-    const from = o.geometry
-    if (!made.has(from)) {
+    // Compact models carry a scale on each part. Work it into the points, so that every part ends at a plain scale of 1.
+    o.updateMatrix()
+    const from = o.geometry, bake = !o.children.length && !isLit(o), key = from.uuid + (bake ? o.matrix.elements.join() : '')
+    if (!made.has(key)) {
       const g = new THREE.BufferGeometry()
       g.setIndex(from.index)
       g.setAttribute('position', plain(from.attributes.position, 3))
       g.setAttribute('normal', plain(from.attributes.normal, 3))
-      if (from.attributes.uv && o.material.map) g.setAttribute('uv', plain(from.attributes.uv, 2))
-      made.set(from, g)
+      if (from.attributes.uv && (o.material.map || o.material.emissiveMap)) g.setAttribute('uv', plain(from.attributes.uv, 2))
+      made.set(key, bake ? g.applyMatrix4(o.matrix) : g)
     }
-    o.geometry = made.get(from)
+    o.geometry = made.get(key)
+    if (bake) { o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1) }
   })
+  for (const o of drop) o.removeFromParent()
   copy.updateMatrixWorld(true)
   return copy
 }
 // Every triangle corner in world space, mesh by mesh.
 function* meshes(root) {
   const list = []
-  root.traverse(o => { if (o.isMesh) list.push(o) })
+  root.traverse(o => { if (o.isMesh && !isLit(o) && !isLit(o.parent)) list.push(o) })
   for (const o of list) {
     const flip = o.matrixWorld.determinant() < 0
     const g = o.geometry.clone().applyMatrix4(o.matrixWorld)
@@ -48,14 +57,14 @@ function* meshes(root) {
   }
 }
 
-export async function glb(root, name) {
-  const data = await new GLTFExporter().parseAsync(copyOf(root), {binary: true})
+export async function glb({model, clips}, name) {
+  const data = await new GLTFExporter().parseAsync(copyOf(model), {binary: true, trs: true, animations: clips})
   return zipUp({[name + '.glb']: new Uint8Array(data)})
 }
 
-export async function obj(root, name, onStep) {
+export async function obj({model}, name, onStep) {
   const mats = new Map(), parts = [`# ${name}, metres, Y up\nmtllib ${name}.mtl\n`].map(s => enc.encode(s))
-  const list = [...meshes(copyOf(root))]
+  const list = [...meshes(copyOf(model))]
   let base = 1, done = 0
   for (const m of list) {
     const id = safe(m.material.name || 'Material')
@@ -86,8 +95,8 @@ export async function obj(root, name, onStep) {
 }
 
 // Binary STL in millimetres with Z up, as slicers and CAD programs expect.
-export async function stl(root, name, onStep) {
-  const list = [...meshes(copyOf(root))]
+export async function stl({model}, name, onStep) {
+  const list = [...meshes(copyOf(model))]
   const count = list.reduce((n, m) => n + m.index.length / 3, 0)
   const view = new DataView(new ArrayBuffer(84 + count * 50))
   enc.encodeInto(name + ', millimetres, Z up', new Uint8Array(view.buffer, 0, 80))

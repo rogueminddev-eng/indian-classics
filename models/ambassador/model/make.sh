@@ -4,6 +4,7 @@ set -e
 cd "$(dirname "$0")/.."
 B=${BLENDERCLI:-blender}
 python3 model/mesh.py out/parts .005 | grep -v '^{'
+python3 model/seals.py out/parts
 $B model/build.py out/parts out/build .15 > out/build.log 2>&1
 grep -E "TRIANGLES|CLEARANCE" out/build.log
 RENDER_OUT=out/renders RENDER_VIEWS=${VIEWS:-front-left,rear-right} RENDER_SIZE=${SIZE:-1600} RENDER_SPP=${SPP:-64} \

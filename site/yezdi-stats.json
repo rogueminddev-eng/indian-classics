@@ -18,7 +18,7 @@
  ],
  "figures": [
   {
-   "value": "1.29 M",
+   "value": "1.31 M",
    "label": "triangles in the web model"
   },
   {
@@ -30,7 +30,7 @@
    "label": "wire spokes in two wheels"
   },
   {
-   "value": "396",
+   "value": "408",
    "label": "named parts"
   }
  ]

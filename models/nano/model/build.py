@@ -18,6 +18,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cabin  # noqa: E402
+
 args = sys.argv[sys.argv.index(__file__) + 1:] if __file__ in sys.argv else sys.argv[1:]
 parts, out = Path(args[0]), Path(args[1])
 ratio = float(args[2]) if len(args) > 2 else 1.0
@@ -76,7 +79,7 @@ M = {
     'ink': material('Plate lettering', (.02, .02, .025), 0, .5),
     'rib': material('Overrider rib', (.05, .05, .052), 0, .5),
     'seat': material('Seat vinyl', (.20, .035, .03), 0, .45),
-    'floor': material('Floor rubber', (.03, .028, .026), 0, .85),
+    'floor': material('Floor rubber', (.055, .052, .048), 0, .85),
     'bakelite': material('Bakelite', (.03, .028, .025), .1, .3),
     'dial': material('Dial face', (.88, .86, .80), 0, .4),
     'plate': material('Number plate', (.92, .92, .90), 0, .35),
@@ -85,6 +88,11 @@ M = {
     'dash': material('Dash plastic', (.035, .035, .038), 0, .7),
     'lamp_red': material('Tail lamp red', (.55, .01, .01), 0, .15, 0, 1, 0, .2),
 }
+M.update({
+    'gauge': material('Gauge black', (.012, .012, .014), 0, .35),
+    'marks': material('Dial marks', (.82, .82, .78), 0, .5),
+    'needle': material('Dial needle', (.75, .06, .015), 0, .4),
+})
 IDS = ['paint', 'trim', 'seal', 'chrome', 'black', 'glass']
 
 
@@ -751,7 +759,6 @@ mesh_object('Parcel shelf', rbox((.26, .96, .015), .005, Matrix.Translation((-1.
 mesh_object('Dashboard', rbox((.30, 1.14, .20), .07, Matrix.Translation((.76, 0, .95))), 'dash')
 mesh_object('Dash top', rbox((.40, 1.10, .04), .018, Matrix.Translation((.82, 0, 1.045))), 'dash')
 dial = axis_frame(Vector((.625, 0, 1.030)), (-1, 0, .35))
-mesh_object('Instrument cluster', lathe([(0, .004), (.075, .004), (.08, .0), (.082, -.012)], 40, dial @ Matrix.Scale(.72, 4)), 'dial')
 steer = axis_frame(Vector((.47, -.30, .96)), (-cos(radians(30)), 0, sin(radians(30))))
 rim = [(.175 + .012 * cos(2 * pi * k / 16), .012 * sin(2 * pi * k / 16)) for k in range(17)]
 mesh_object('Steering wheel', lathe(rim, 72, steer), 'bakelite')
@@ -761,9 +768,28 @@ for t in (pi * .5, pi * 1.5, pi * 1.0):
     mesh_object(f'Steering spoke {t:.1f}', rbox((.14, .022, .008), .004, sp), 'bakelite')
 col_start = steer @ Vector((0, 0, -.03))
 mesh_object('Steering column', lathe([(.022, 0), (.022, .26), (0, .26)], 24, axis_frame(col_start, (1, 0, -.55))), 'bakelite')
-mesh_object('Gear lever', lathe([(.006, 0), (.006, .24), (.018, .25), (.02, .27), (.012, .29), (0, .292)], 20,
-                                axis_frame(Vector((.42, 0, .34)), (-.15, 0, 1))), 'bakelite')
 
+
+# Central instrument pod standing on the dash: large speedometer with the fuel gauge in it.
+pod = Matrix.Translation((.655, 0, 1.075)) @ Matrix.Rotation(radians(16), 4, 'Y')
+mesh_object('Instrument pod', rbox((.11, .235, .150), .045, pod, 6), 'dash')
+face = axis_frame(pod @ Vector((-.0555, 0, .004)), pod.to_3x3() @ Vector((-1, 0, 0)))
+cabin.gauge(globals(), 'Speedometer', face, .058, 140, 20, bezel='black', unit='km/h')
+mesh_object('Fuel display', rbox((.030, .012, .0008), .0003, face @ Matrix.Translation((0, -.0385, .0014))), 'marks')
+mesh_object('Centre vents', merged(*[rbox((.010, .085, .0045), .0018, Matrix.Translation((.6085, y, z))) for y in (-.055, .055) for z in (.935, .945, .955, .965)]), 'black')
+cabin.fit(globals(), steer, .315, .775, .975, 1.02, .50, -.30, lever=((.44, 0, .315), (.375, 0, .60)), mirror=(.388, 0, 1.412), bulkhead=False,
+          posts=[((-.200, cy, 1.18), (-.236, cy, 1.31)) for cy in (.30, -.30)])
+
+
+# Moulded rubber seals round the windscreen and rear window, covering the cut edges inside and out.
+seals = json.loads((parts / 'seals.json').read_text())
+for key, nm in (('screen', 'Windscreen seal'), ('backlight', 'Rear window seal')):
+    q = seals[key]
+    ups = [Vector(a[3:6]) for a in q]
+    mesh_object(nm, sweep([Vector(a[:3]) + n * .0005 for a, n in zip(q, ups)], superellipse(1, .0036, 2.6, 14), ups, closed=True, scale=[(a[6], 1) for a in q]), 'seal', sharp=70)
+    mesh_object(nm + ' inner', sweep([Vector(a[7:10]) for a in q], superellipse(1, .0050, 2.6, 12), ups, closed=True, scale=[(a[10], 1) for a in q]), 'seal', sharp=70)
+
+bpy.context.view_layer.update()
 bpy.context.view_layer.update()
 # Clearance checks with BlenderCLI's assembly tools.
 report = {}

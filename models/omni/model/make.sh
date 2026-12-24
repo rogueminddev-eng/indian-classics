@@ -2,8 +2,9 @@
 # Full build: fine field, BlenderCLI assembly and checks, Cycles renders, web assets.
 set -e
 cd "$(dirname "$0")/.."
-B=${BLENDERCLI:-/home/user/blendercli-bin/BlenderCLI-v0.4.0-linux-x64/blender}
+B=${BLENDERCLI:-blender}
 [ "$1" = assemble ] || sh model/parts.sh out/parts .005
+python3 model/seals.py out/parts
 $B model/build.py out/parts out/build .06 > out/build.log 2>&1
 grep -E "TRIANGLES|CLEARANCE" out/build.log
 echo "${VIEWS:-front-left,rear-right}" | tr ',' '\n' | xargs -P 2 -I{} sh -c "RENDER_OUT=out/renders RENDER_VIEWS={} RENDER_SIZE=${SIZE:-1600} RENDER_SPP=${SPP:-64} $B open out/build/omni.blend run model/render.py 2>&1 | grep rendered"

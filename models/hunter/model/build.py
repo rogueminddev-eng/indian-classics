@@ -1367,6 +1367,14 @@ mesh_object('Chain guard', merged(prism(r9(.108, ((925, 712), (1262, 710), (1300
                                   prism(r9(.108, ((925, 712), (1262, 710), (1262, 716), (925, 718))), .032, at_(.1110), .001)), 'matte')
 
 
+# Small fixings brought to the surface they sit on.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from settle import settle  # noqa: E402
+bpy.context.view_layer.update()
+for sd, k in (('L', 1), ('R', -1)):
+    settle('Side cover lock ' + sd, (0, k, 0), .0032)
+    settle('Axle slot ' + sd, (0, k, 0), .0015)
+
 bpy.context.view_layer.update()
 # Clearance: turn the bars and spin the wheels, testing against everything that stays put.
 from mathutils.bvhtree import BVHTree

@@ -28,7 +28,7 @@
  ],
  "figures": [
   {
-   "value": "0.77 M",
+   "value": "0.83 M",
    "label": "triangles in the web model"
   },
   {
@@ -40,7 +40,7 @@
    "label": "wheel positions clear the arches"
   },
   {
-   "value": "126",
+   "value": "167",
    "label": "named parts"
   }
  ]

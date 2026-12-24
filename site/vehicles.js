@@ -1,13 +1,13 @@
 // Every vehicle in the garage, in strip order. To add one: put its entry here and its files beside the page.
 // kind is 'car' or 'bike'; stage is the backdrop colour and ink the text on it ('light' or 'dark').
-// file is the web model; fbx and blend are ZIP archives for download.
+// file is the web model; fbx, blend and light are ZIP archives for download.
 // slide is how far sliding rear doors run: [metres back, metres out]. Bikes steer instead of opening doors, by 28 degrees or by their own lock.
 // A paint is [label, swatch, body colour, roof colour, plate colour]; roof and plate are optional.
 export const VEHICLES = {
   ambassador: {
     kind: 'car', name: 'Ambassador', full: 'Hindustan Ambassador', years: '1958 – 2014', stage: '#2f7357', ink: 'light',
     file: 'ambassador.glb', prefix: '',
-    fbx: './files/ambassador-fbx.zip', blend: './files/ambassador-blend.zip',
+    fbx: './files/ambassador-fbx.zip', blend: './files/ambassador-blend.zip', light: './files/ambassador-light.zip',
     tagline: 'The saloon that carried ministers, families and half the taxis of Kolkata.',
     halfLength: 2.45,
     paints: [
@@ -21,7 +21,7 @@ export const VEHICLES = {
   padmini: {
     kind: 'car', name: 'Padmini', full: 'Premier Padmini', years: '1964 – 2001', stage: '#ee8f78', ink: 'dark',
     file: 'padmini.glb', prefix: 'padmini-',
-    fbx: './files/padmini-fbx.zip', blend: './files/padmini-blend.zip',
+    fbx: './files/padmini-fbx.zip', blend: './files/padmini-blend.zip', light: './files/padmini-light.zip',
     tagline: 'Bombay’s black-and-yellow taxi, the Indian-built Fiat 1100.',
     halfLength: 2.12,
     paints: [
@@ -35,7 +35,7 @@ export const VEHICLES = {
   maruti: {
     kind: 'car', name: 'Maruti 800', full: 'Maruti 800', years: '1983 – 2014', stage: '#f2b92c', ink: 'dark',
     file: 'maruti.glb', prefix: 'maruti-',
-    fbx: './files/maruti-fbx.zip', blend: './files/maruti-blend.zip',
+    fbx: './files/maruti-fbx.zip', blend: './files/maruti-blend.zip', light: './files/maruti-light.zip',
     tagline: 'The small hatchback that put India on wheels.',
     halfLength: 1.68,
     paints: [
@@ -49,7 +49,7 @@ export const VEHICLES = {
   nano: {
     kind: 'car', name: 'Nano', full: 'Tata Nano', years: '2008 – 2018', stage: '#14858c', ink: 'light',
     file: 'nano.glb', prefix: 'nano-',
-    fbx: './files/nano-fbx.zip', blend: './files/nano-blend.zip',
+    fbx: './files/nano-fbx.zip', blend: './files/nano-blend.zip', light: './files/nano-light.zip',
     tagline: 'The original one-lakh car, with its engine in the back.',
     halfLength: 2.25,
     paints: [
@@ -63,7 +63,7 @@ export const VEHICLES = {
   omni: {
     kind: 'car', name: 'Omni', full: 'Maruti Omni', years: '1984 – 2019', stage: '#5b6f9e', ink: 'light',
     file: 'omni.glb', prefix: 'omni-', slide: [.78, .052],
-    fbx: './files/omni-fbx.zip', blend: './files/omni-blend.zip',
+    fbx: './files/omni-fbx.zip', blend: './files/omni-blend.zip', light: './files/omni-light.zip',
     tagline: 'The sliding-door van that was school bus, ambulance and shop on wheels.',
     halfLength: 2.1,
     paints: [
@@ -77,7 +77,7 @@ export const VEHICLES = {
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',
-    fbx: './files/bullet-fbx.zip', blend: './files/bullet-blend.zip',
+    fbx: './files/bullet-fbx.zip', blend: './files/bullet-blend.zip', light: './files/bullet-light.zip',
     tagline: 'The thumping cast-iron single, built in Madras for over fifty years.',
     halfLength: 1.32,
     paints: [
@@ -91,7 +91,7 @@ export const VEHICLES = {
   classic: {
     kind: 'bike', name: 'Classic 350', full: 'Royal Enfield Classic', years: '2009 – 2020', stage: '#7d6a4f', ink: 'light',
     file: 'classic.glb', prefix: 'classic-',
-    fbx: './files/classic-fbx.zip', blend: './files/classic-blend.zip',
+    fbx: './files/classic-fbx.zip', blend: './files/classic-blend.zip', light: './files/classic-light.zip',
     tagline: 'The post-war look, reborn with a sprung saddle and discs at both ends.',
     halfLength: 1.32,
     paints: [
@@ -105,7 +105,7 @@ export const VEHICLES = {
   himalayan: {
     kind: 'bike', name: 'Himalayan 450', full: 'Royal Enfield Himalayan', years: '2023 onwards', stage: '#6b7580', ink: 'light',
     file: 'himalayan.glb', prefix: 'himalayan-',
-    fbx: './files/himalayan-fbx.zip', blend: './files/himalayan-blend.zip',
+    fbx: './files/himalayan-fbx.zip', blend: './files/himalayan-blend.zip', light: './files/himalayan-light.zip',
     tagline: 'The mountain tourer, with long-travel suspension and a 21-inch front wheel.',
     halfLength: 1.36,
     paints: [
@@ -119,7 +119,7 @@ export const VEHICLES = {
   hunter: {
     kind: 'bike', name: 'Hunter 350', full: 'Royal Enfield Hunter', years: '2022 onwards', stage: '#7d8894', ink: 'light',
     file: 'hunter.glb', prefix: 'hunter-',
-    fbx: './files/hunter-fbx.zip', blend: './files/hunter-blend.zip',
+    fbx: './files/hunter-fbx.zip', blend: './files/hunter-blend.zip', light: './files/hunter-light.zip',
     tagline: 'The small city roadster, low and short on 17-inch cast wheels.',
     halfLength: 1.24,
     paints: [
@@ -133,7 +133,7 @@ export const VEHICLES = {
   x440: {
     kind: 'bike', name: 'X440', full: 'Harley-Davidson X440', years: '2023 onwards', stage: '#8a8f8c', ink: 'light',
     file: 'x440.glb', prefix: 'x440-',
-    fbx: './files/x440-fbx.zip', blend: './files/x440-blend.zip',
+    fbx: './files/x440-fbx.zip', blend: './files/x440-blend.zip', light: './files/x440-light.zip',
     tagline: 'The single-cylinder Harley built in India, low and wide on ten-spoke wheels.',
     halfLength: 1.26,
     paints: [
@@ -146,7 +146,7 @@ export const VEHICLES = {
   hness: {
     kind: 'bike', name: 'H’ness CB350', full: 'Honda H’ness CB350', years: '2020 onwards', stage: '#8d8a86', ink: 'light',
     file: 'hness.glb', prefix: 'hness-',
-    fbx: './files/hness-fbx.zip', blend: './files/hness-blend.zip',
+    fbx: './files/hness-fbx.zip', blend: './files/hness-blend.zip', light: './files/hness-light.zip',
     tagline: 'Honda’s long-stroke single, with a deep chrome silencer and a tank from another decade.',
     halfLength: 1.26,
     paints: [
@@ -159,7 +159,7 @@ export const VEHICLES = {
   scrambler: {
     kind: 'bike', name: 'Scrambler 400 X', full: 'Triumph Scrambler 400 X', years: '2023 onwards', stage: '#7f8b74', ink: 'light',
     file: 'scrambler.glb', prefix: 'scrambler-',
-    fbx: './files/scrambler-fbx.zip', blend: './files/scrambler-blend.zip',
+    fbx: './files/scrambler-fbx.zip', blend: './files/scrambler-blend.zip', light: './files/scrambler-light.zip',
     tagline: 'Triumph’s Chakan-built single, with hand guards, a wire headlamp grille and a gold fork.',
     halfLength: 1.24,
     paints: [
@@ -172,7 +172,7 @@ export const VEHICLES = {
   yezdi: {
     kind: 'bike', name: 'Yezdi Adventure', full: 'Yezdi Adventure', years: '2025 onwards', stage: '#8b97a3', ink: 'light',
     file: 'yezdi.glb', prefix: 'yezdi-',
-    fbx: './files/yezdi-fbx.zip', blend: './files/yezdi-blend.zip',
+    fbx: './files/yezdi-fbx.zip', blend: './files/yezdi-blend.zip', light: './files/yezdi-light.zip',
     tagline: 'The Yezdi name back on a tourer, with crash bars, a tall screen, a coloured beak and wire wheels.',
     halfLength: 1.2, lock: 22,
     paints: [
@@ -186,7 +186,7 @@ export const VEHICLES = {
   ronin: {
     kind: 'bike', name: 'TVS Ronin', full: 'TVS Ronin', years: '2022 onwards', stage: '#8f8f88', ink: 'light',
     file: 'ronin.glb', prefix: 'ronin-',
-    fbx: './files/ronin-fbx.zip', blend: './files/ronin-blend.zip',
+    fbx: './files/ronin-fbx.zip', blend: './files/ronin-blend.zip', light: './files/ronin-light.zip',
     tagline: 'A low, round-lamped roadster with a T-shaped daytime light, chunky tyres and a dial set off to one side.',
     halfLength: 1.15, lock: 22,
     paints: [

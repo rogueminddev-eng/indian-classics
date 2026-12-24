@@ -39,6 +39,11 @@ const server = http.createServer((req, res) => {
     await btn('Doors').click(); await btn('Lights').click(); await page.waitForTimeout(3500); await shot('night')
     await btn('Side').click(); await page.waitForTimeout(3000); await shot('night-side')
     await btn('Rear ¾').click(); await page.waitForTimeout(3000); await shot('night-rear')
+    // Lamps: one signal at a time, high beam needs the lights, and lights off puts high beam out.
+    const pressed = () => page.evaluate(() => [...document.querySelectorAll('[data-lamp][aria-pressed=true]')].map(b => b.dataset.lamp).join('+') || 'none')
+    await btn('Left indicator').click(); await btn('Brake lights').click(); await shot('left-brake'); console.log('lamps on:', await pressed())
+    await btn('Hazard lights').click(); await btn('High beam').click(); console.log('lamps on:', await pressed())
+    await btn('Hazard lights').click(); await btn('Brake lights').click(); await btn('Lights').click(); console.log('after lights off:', await pressed()); await btn('Lights').click(); await page.waitForTimeout(1500)
     await btn('Lights').click(); await btn('Doors').click(); await btn('Kolkata taxi yellow').click(); await page.waitForTimeout(2500); await shot('yellow-rear')
     await btn('Front ¾').click(); await page.waitForTimeout(2500)
     await tab('Padmini').click(); await page.waitForTimeout(350); await shot('leaving'); await ready('padmini'); await shot('padmini')
@@ -81,7 +86,7 @@ const server = http.createServer((req, res) => {
           console.log(name, id, 'coarse:', await p.evaluate(() => matchMedia('(pointer: coarse)').matches), 'fallback:', await p.isVisible('#fallback'), await p.textContent('#why'))
         }
       }
-      for (const s of ['#doors', '#night', '#spin', '[data-view=side]', '#zoom-in', '#reset']) await p.tap(s)
+      for (const s of ['#doors', '#night', '#spin', '[data-view=side]', '#zoom-in', '#reset', '[data-lamp=left]', '[data-lamp=hazard]', '[data-lamp=right]', '[data-lamp=brake]', '[data-lamp=high]']) await p.tap(s)
       await p.tap('#paints button:nth-child(3)'); await p.waitForTimeout(1500)
       await p.screenshot({path: path.join(out, name.replace(' ', '-') + '.png')})
       await p.tap('#open-get'); await p.waitForTimeout(300)
@@ -102,7 +107,7 @@ const server = http.createServer((req, res) => {
     await page.goto(base + '?4#nano'); await why('webgl off')
   } else {
     await page.goto(base + '#maruti'); await ready('maruti'); await btn('Bright red').click(); await btn('Doors').click(); await page.waitForTimeout(1500)
-    for (const f of ['GLB', 'OBJ', 'STL', 'FBX', 'Blender']) {
+    for (const f of ['GLB', 'Game', 'OBJ', 'STL', 'FBX', 'Blender']) {
       await btn('Download model').click(); if (f === 'GLB') { await page.waitForTimeout(400); await shot('get') }
       const b = btn('Download ' + f); if (!await b.count()) { console.log(f, 'not offered'); await page.keyboard.press('Escape'); continue }
       const [d] = await Promise.all([page.waitForEvent('download', {timeout: 60000}), b.click()]); await d.saveAs(path.join(out, d.suggestedFilename())); await page.waitForFunction(() => document.querySelector('#get-status').textContent, null, {timeout: 60000})

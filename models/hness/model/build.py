@@ -1104,7 +1104,7 @@ load_part('Front mudguard', ['paint'], steer, keep=1.3)
 load_part('Mudguard flap', ['matte'], steer, keep=1.3)
 load_part('Mudguard brace', ['matte'], steer, keep=1.3)
 for k in (1, -1):
-    studs('Flap bolt ' + ('L' if k > 0 else 'R'), [(W_(k, 536.8, 393, .0680), .0070)], k, parent=steer)
+    studs('Flap bolt ' + ('L' if k > 0 else 'R'), [(W_(k, 536.8, 393, .0680) + Vector((.016, 0, 0)), .0070)], k, parent=steer)
 
 # --- Handlebar and controls ---
 bars = [(.3080, 0, 1.0370), (.3080, -.058, 1.0370), (.3060, -.078, 1.0400), (.2980, -.100, 1.0560), (.2880, -.126, 1.0790), (.2800, -.150, 1.0890), (.2680, -.180, 1.0920), (.2440, -.230, 1.0920), (.1700, -.378, 1.0870)]
@@ -1333,6 +1333,8 @@ f = axis_frame(hit - Vector((0, 0, .0030)), Vector((nn.x, 0, nn.z)))
 mesh_object('Fuel cap', lathe([(.0480, -.004), (.0485, .0060), (.0465, .0100), (.0400, .0125), (.0300, .0150), (.0215, .0170), (.0195, .0215), (.0165, .0235), (0, .0240)], 72, f), 'chrome')
 mesh_object('Fuel cap grip', merged(rbox((.046, .017, .010), .005, f @ Matrix.Translation((0, 0, .0225)), 3)), 'chrome')
 hit, nn, _, _ = tt.ray_cast(Vector((.092, 0, 1.3)), Vector((0, 0, -1)))
+tl = axis_frame(hit + Vector((0, 0, .0004)), nn)
+mesh_object('Tank label print', merged(*[rbox((.0011, w_, .0002), 0, tl @ Matrix.Translation((x_, y_, .0004))) for x_, y_, w_ in ((-.0045, -.004, .042), (-.0022, 0, .050), (.0001, -.002, .046), (.0024, .001, .048), (.0047, -.006, .034))]), 'ink')
 mesh_object('Tank label', rbox((.014, .058, .0006), .0002, axis_frame(hit + Vector((0, 0, .0004)), nn)), 'white')
 load_part('Rider seat', ['seat'], keep=1.6)
 ps = load_part('Pillion seat', ['seat'], keep=1.6)
@@ -1607,6 +1609,16 @@ cg = T10([(444, 366), (470, 364.8), (520, 364.4), (575, 364.8), (622, 367.5), (6
 mesh_object('Chain guard', merged(cut('L', cg, .1200, .004, 1, .0015), cut('L', T10([(444, 365.4), (520, 363.8), (575, 364.2), (622, 366.9), (642, 371.4), (655, 381.6), (661, 391.6), (659, 393), (653, 383.5), (641, 374), (621, 369.6), (575, 366.8), (520, 366.4), (444, 368)]), .1200, .040, 1, .001)), 'matte')
 mesh_object('Chain guard boss', merged(rod(P('L', 488, 374, .100), P('L', 488, 374, .124), .0085, 20)), 'black')
 
+
+# Small fixings brought to the surface they sit on.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from settle import settle  # noqa: E402
+bpy.context.view_layer.update()
+settle('Boss bolts', (0, -1, 0), .0045)
+settle('Sprocket cover bolts', (0, 1, 0), .0045)
+for sd, k in (('L', 1), ('R', -1)):
+    settle('Flap bolt ' + sd, (0, k, 0), .0045)
+    settle('Seat rail bolts ' + sd, (0, k, 0), .0045)
 
 bpy.context.view_layer.update()
 # Clearance: turn the bars and spin the wheels, testing against everything that stays put.

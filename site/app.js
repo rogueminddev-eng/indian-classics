@@ -175,9 +175,10 @@ addEventListener('hashchange', () => { const id = fromHash(); if (id) switchTo(i
 let onStage = () => null
 // Downloads. Two formats are built here from the model on screen; FBX and Blender files are made by BlenderCLI.
 const FORMATS = [
-  ['GLB', 'Works almost everywhere: Blender, Unity, Unreal, Godot, Windows 3D Viewer, web pages. Moving parts stay separate.', 'glb', 'zip'],
-  ['FBX', 'Maya, 3ds Max, Cinema 4D, Unity and Unreal. In the first paint, with moving parts separate.', 'fbx', 'zip'],
-  ['Blender', 'The original scene with named parts and materials. Saved by Blender 5.4; in an older version, use GLB.', 'blend', 'zip'],
+  ['GLB', 'Works almost everywhere: Blender, Unity, Unreal, Godot, Windows 3D Viewer, web pages. Lamps, moving parts and animation clips are ready to use.', 'glb', 'zip'],
+  ['FBX', 'Maya, 3ds Max, Cinema 4D, Unity and Unreal. In the first paint, with lamps, moving parts and one take for each clip.', 'fbx', 'zip'],
+  ['Blender', 'The original scene with named parts, lamps, lights and clips. Saved by Blender 5.4; in an older version, use GLB.', 'blend', 'zip'],
+  ['Game', 'A light GLB of about 130,000 triangles with the same lamps, moving parts and clips, a collision model and a guide.', 'light', 'zip'],
   ['OBJ', 'Older and simpler 3D programs. Doors shut, with basic colours.', 'obj', 'zip'],
   ['STL', 'Slicers and CAD, in millimetres, no colours. Made of many shells, so repair and thicken it before 3D printing.', 'stl', 'stl'],
 ]
@@ -222,7 +223,7 @@ async function download(type, ext, button) {
     if (!out) { say('Downloads only work for people signed in to Claude who can open this page there.'); return }
     let data
     if (c[type]) data = await fetchFile(c[type], step)
-    else data = await (await import('./export.js'))[type](onStage(), name, step)
+    else data = await (await import('./export.js?v=6'))[type](onStage(), name, step)
     button.textContent = 'Saving'
     await out.save({filename: `${name}${ext === 'zip' ? '-' + type : ''}.${ext}`, data})
     say(`Saved the ${c.full} (${(data.size / 2 ** 20).toFixed(0)} MB).`)
@@ -239,7 +240,7 @@ $('#open-get').addEventListener('click', () => {
   say(onStage() ? '' : fellBack ? 'GLB, OBJ and STL need the 3D view, which could not start here.' : 'GLB, OBJ and STL appear once the vehicle has loaded.')
   $('#get-intro').hidden = !onStage()
   $('#get-paint').textContent = $('#paint-name').textContent.toLowerCase()
-  $('#formats').replaceChildren(...FORMATS.filter(([, , type]) => ['fbx', 'blend'].includes(type) ? car()[type] : onStage()).map(([label, text, type, ext]) => {
+  $('#formats').replaceChildren(...FORMATS.filter(([, , type]) => ['fbx', 'blend', 'light'].includes(type) ? car()[type] : onStage()).map(([label, text, type, ext]) => {
     const li = document.createElement('li'), s = document.createElement('strong'), p = document.createElement('span'), b = document.createElement('button')
     s.textContent = label
     p.textContent = text
@@ -296,52 +297,48 @@ async function start() {
     g.fillStyle = r; g.fillRect(0, 0, 128, 128)
     return new THREE.CanvasTexture(c)
   })()
-  const beamMaterial = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: {power: {value: 0}},
+  const beamFor = colour => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: {power: {value: 0}, tint: {value: new THREE.Color(...colour)}},
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 vUv;uniform float power;void main(){float w=.1+.4*vUv.x;float y=abs(vUv.y-.5)/w;
-      float a=exp(-y*y*2.2)*smoothstep(0.,.1,vUv.x)*pow(1.-vUv.x,1.5);gl_FragColor=vec4(1.,.9,.68,a*.62*power);}`,
+    fragmentShader: `varying vec2 vUv;uniform float power;uniform vec3 tint;void main(){float w=.1+.4*vUv.x;float y=abs(vUv.y-.5)/w;
+      float a=exp(-y*y*2.2)*smoothstep(0.,.1,vUv.x)*pow(1.-vUv.x,1.5);gl_FragColor=vec4(tint,min(1.,a*.62*power));}`,
   })
-  const lampGlow = new THREE.SpriteMaterial({map: glowTex, color: '#fff0c8', transparent: true, depthWrite: false, opacity: 0})
-  const tailGlow = new THREE.SpriteMaterial({map: glowTex, color: '#ff2a14', transparent: true, depthWrite: false, opacity: 0})
-  // Find the lamps from the lens geometry: one cluster on each side of the centre line.
-  function lampsOf(root, name, sign) {
-    const sides = {L: [], R: [], C: []}, v = new THREE.Vector3()
-    root.updateMatrixWorld(true)
-    root.traverse(o => {
-      if (!o.isMesh || !name.test(o.material.name)) return
-      const p = o.geometry.attributes.position
-      for (let i = 0; i < p.count; i += 7) {
-        v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)
-        if (v.x * sign > .4) sides[v.z > .12 ? 'R' : v.z < -.12 ? 'L' : 'C'].push(v.clone())
+  const beamMaterials = {filament: beamFor([1, .9, .68]), led: beamFor([.9, .95, 1])}
+  // Lamps come with the model: a lit copy of each lens, hidden by a scale of zero, and a mount that marks its middle.
+  // The size of the glow around a lit lamp, in metres, and how strong it is.
+  const GLOW = {low_beam: [.75, 1], high_beam: [.95, 1], tail: [.45, .7], brake: [.7, 1], indicator: [.34, .9], position: [.2, .5]}
+  function addLamps(out, facts, steering) {
+    const {rig, model} = out
+    out.lamps = {}
+    out.beams = []
+    rig.updateMatrixWorld(true)
+    for (const [name, l] of Object.entries(facts.lamps)) {
+      const node = model.getObjectByName(l.on_node), mount = model.getObjectByName(l.mount_node)
+      const job = l.function === 'indicator' ? (name.endsWith('L') ? 'left' : 'right') : l.function
+      const lamp = {node, glow: null, strength: 0}
+      ;(out.lamps[job] ??= []).push(lamp)
+      const g = GLOW[l.function]
+      if (g) {
+        lamp.glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: new THREE.Color(...l.colour_linear), transparent: true, depthWrite: false, opacity: 0}))
+        lamp.strength = g[1]
+        lamp.glow.scale.setScalar(g[0])
+        lamp.glow.renderOrder = 5
+        lamp.glow.visible = false
+        lamp.glow.userData.helper = true
+        lamp.glow.position.set(0, 0, -.03)
+        mount.add(lamp.glow)
       }
-    })
-    return Object.values(sides).filter(a => a.length > 8).map(a => {
-      const box = new THREE.Box3().setFromPoints(a), c = box.getCenter(new THREE.Vector3())
-      c.x = (sign > 0 ? box.max.x : box.min.x) + sign * .03
-      return c
-    })
-  }
-  function addLamps(rig, root, steering) {
-    const beams = []
-    for (const [name, sign, mat, size] of [[/^Headlamp glass$/, 1, lampGlow, .75], [/^Tail lamp$/, -1, tailGlow, .5]])
-      for (const at of lampsOf(root, name, sign)) {
-        const s = new THREE.Sprite(mat)
-        s.position.copy(at)
-        s.scale.setScalar(size)
-        s.renderOrder = 5
-        rig.add(s)
-        if (sign < 0) continue
-        // A motorcycle's lamp turns with its bars.
-        if (steering) steering.attach(s)
-        const beam = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.4).translate(2.1, 0, 0), beamMaterial)
-        beam.rotation.x = -Math.PI / 2
-        beam.position.set(at.x, .003, at.z)
-        beam.renderOrder = -1
-        rig.add(beam)
-        if (steering) beams.push([beam, beam.position.clone()])
-      }
-    return beams
+      if (l.function !== 'low_beam') continue
+      const at = mount.getWorldPosition(new THREE.Vector3())
+      const beam = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.4).translate(2.1, 0, 0), beamMaterials[l.technology])
+      beam.rotation.x = -Math.PI / 2
+      beam.position.set(at.x, .003, at.z)
+      beam.renderOrder = -1
+      beam.userData.shared = true
+      rig.add(beam)
+      // A motorcycle's lamp turns with its bars.
+      if (steering) out.beams.push([beam, beam.position.clone()])
+    }
   }
 
   // Contact shadow computed from the same distance field as each body.
@@ -369,8 +366,8 @@ async function start() {
       if (v === current || recent.includes(old)) return
       delete loaded[old]
       const mats = new Set()
-      v.rig.traverse(o => { if (o.isMesh && o.material !== beamMaterial) { o.geometry.dispose(); mats.add(o.material) } })
-      for (const m of mats) m.dispose()
+      v.rig.traverse(o => { if (o.isSprite) mats.add(o.material); else if (o.isMesh) { o.geometry.dispose(); if (!o.userData.shared) mats.add(o.material) } })
+      for (const m of mats) { m.emissiveMap?.dispose(); m.dispose() }
       v.shadowTex.dispose()
     }).catch(() => {})
   }
@@ -397,10 +394,12 @@ async function start() {
     const shadow = new THREE.TextureLoader().loadAsync(url(c.prefix + 'ground.png'))
     return Promise.all([model, shadow]).then(([gltf, shadowTex]) => {
       shadowTex.colorSpace = THREE.NoColorSpace
-      const out = {model: gltf.scene, shadowTex, roof: null, plate: null, lens: [], tail: []}
+      const out = {model: gltf.scene, clips: gltf.animations, shadowTex, roof: null, plate: null}
       gltf.scene.traverse(o => {
         if (!o.isMesh) return
         const m = o.material
+        // Each lamp has a material of its own; it remembers which one it was made from.
+        const was = m.userData.source_material ?? m.name
         if (/ roof paint$/.test(m.name)) {
           out.roof ??= new THREE.MeshPhysicalMaterial({name: m.name, roughness: .3, metalness: 0, clearcoat: 1, clearcoatRoughness: .04})
           o.material = out.roof
@@ -411,25 +410,23 @@ async function start() {
           o.material = out.paint
           return
         }
-        switch (m.name) {
+        switch (was) {
           case 'Glass':
             Object.assign(m, {transmission: 0, transparent: true, opacity: .3, roughness: .01, metalness: .15, depthWrite: false, side: THREE.DoubleSide})
             m.color.set('#3f4b49')
             o.renderOrder = 2
             break
           case 'Headlamp glass':
-            m.emissive.set('#ffe9b0'); m.emissiveIntensity = 0
-            out.lens.push(m)
+            m.emissive.set('#000')
             Object.assign(m, {transmission: 0, transparent: true, opacity: .32, roughness: .03, depthWrite: false})
             o.renderOrder = 1
             break
           case 'Chrome': case 'Reflector':
-            Object.assign(m, {metalness: 1, roughness: m.name === 'Chrome' ? .07 : .14, envMapIntensity: 1.25})
+            Object.assign(m, {metalness: 1, roughness: was === 'Chrome' ? .07 : .14, envMapIntensity: 1.25})
             m.color.set('#f3f3f3')
             break
           case 'Tail lamp':
             m.emissive.set('#8a0a06'); m.emissiveIntensity = .7
-            out.tail.push(m)
             break
           case 'Indicator':
             m.emissive.set('#a24c00'); m.emissiveIntensity = .4
@@ -441,18 +438,19 @@ async function start() {
       })
       // Moving parts: each turns about the vertical axis by its angle in degrees when opened,
       // or, for a sliding door, moves out and then back by [metres back, metres out].
+      const facts = gltf.scene.getObjectByName('Vehicle')?.userData.vehicle
       const find = n => gltf.scene.getObjectByName(n.replaceAll(' ', '_')) ?? gltf.scene.getObjectByName(n)
       out.moves = c.kind === 'bike' ? [[find('Steering pivot'), c.lock ?? 28]]
         : (c.doors ?? ['FL', 'FR', 'RL', 'RR']).map(n => [find(`Door ${n} hinge`), c.slide && n[0] === 'R' ? [c.slide[0], n[1] === 'L' ? c.slide[1] : -c.slide[1]] : n[1] === 'L' ? -62 : 62])
       out.wheels = (c.kind === 'bike' ? ['F', 'R'] : ['FL', 'FR', 'RL', 'RR']).map(n => find(`Axle ${n}`))
-      if (!out.paint || out.moves.some(m => !m[0]) || out.wheels.some(w => !w)) throw Error(`The ${c.name} model is missing its paint or moving parts.`)
+      if (!facts || !out.paint || out.moves.some(m => !m[0]) || out.wheels.some(w => !w)) throw Error(`The ${c.name} model is missing its paint or moving parts.`)
       for (const o of [...out.moves.map(m => m[0]), ...out.wheels]) { o.userData.rest = o.quaternion.toArray(); o.userData.home = o.position.clone() }
       // Each wheel's rolling radius is its axle's height above the road.
       gltf.scene.updateMatrixWorld(true)
       for (const w of out.wheels) w.userData.radius = Math.max(.2, w.getWorldPosition(new THREE.Vector3()).y)
       out.rig = new THREE.Group()
       out.rig.add(gltf.scene)
-      out.beams = addLamps(out.rig, gltf.scene, c.kind === 'bike' ? find('Steering pivot') : null)
+      addLamps(out, facts, c.kind === 'bike')
       return out
     })
   }
@@ -494,14 +492,49 @@ async function start() {
     night = v
     scene.environmentIntensity = .95 - .8 * v
     key.intensity = 1.1 - 1.02 * v
-    lampGlow.opacity = v
-    tailGlow.opacity = v * .8
-    beamMaterial.uniforms.power.value = v
     ground.material.uniforms.strength.value = .82
-    if (!current) return
-    for (const m of current.lens) m.emissiveIntensity = v * 2.2
-    for (const m of current.tail) m.emissiveIntensity = .7 + v * 1.6
+    setLamps()
   }
+  // What the driver has switched on. signal is 'left', 'right', 'hazard' or null; blink is the flasher relay.
+  const drivers = {high: false, brake: false, signal: null}
+  let blink = true, flasher = 0
+  function setLamps() {
+    if (!current) return
+    const lights = nightGoal > 0
+    const on = {position: lights, low_beam: lights, tail: lights, number_plate: lights, instruments: lights, high_beam: lights && drivers.high,
+      brake: drivers.brake, left: blink && ['left', 'hazard'].includes(drivers.signal), right: blink && ['right', 'hazard'].includes(drivers.signal)}
+    for (const [job, lamps] of Object.entries(current.lamps)) for (const {node, glow, strength} of lamps) {
+      node.scale.setScalar(on[job] ? 1 : 0)
+      if (!glow) continue
+      glow.visible = !!on[job]
+      glow.material.opacity = strength * (.35 + .65 * night)
+    }
+    for (const m of Object.values(beamMaterials)) m.uniforms.power.value = night * (on.high_beam ? 1.55 : 1)
+    for (const c of current.rig.children) if (c.userData.shared) c.scale.x = on.high_beam ? 1.6 : 1
+  }
+  function press(what) {
+    if (what === 'high') {
+      drivers.high = !(drivers.high && nightGoal)
+      if (drivers.high && !nightGoal) $('#night').click()
+    } else if (what === 'brake') drivers.brake = !drivers.brake
+    else {
+      drivers.signal = drivers.signal === what ? null : what
+      clearInterval(flasher)
+      blink = true
+      // 1.4 flashes a second. For people who ask for less motion the lamps stay lit instead.
+      if (drivers.signal && !reduceMotion.matches) flasher = setInterval(() => { blink = !blink; setLamps(); invalidate() }, 360)
+    }
+    showSignals()
+    setLamps()
+    invalidate()
+  }
+  function showSignals() {
+    for (const b of $$('[data-lamp]')) {
+      const w = b.dataset.lamp
+      b.setAttribute('aria-pressed', String(w === 'high' ? drivers.high && nightGoal > 0 : w === 'brake' ? drivers.brake : drivers.signal === w))
+    }
+  }
+  for (const b of $$('[data-lamp]')) b.addEventListener('click', () => press(b.dataset.lamp))
   function place(az, el, dist) {
     camera.position.setFromSphericalCoords(dist, Math.PI / 2 - el, az).add(TARGET)
     camera.lookAt(TARGET)
@@ -612,6 +645,9 @@ async function start() {
     nightGoal = nightGoal ? 0 : 1
     $('#night').setAttribute('aria-pressed', String(!!nightGoal))
     document.body.classList.toggle('night', !!nightGoal)
+    if (!nightGoal) drivers.high = false
+    showSignals()
+    setLamps()
     invalidate()
   })
   $('#zoom-in').addEventListener('click', () => zoom(.84))
@@ -710,7 +746,7 @@ async function start() {
     if (reduceMotion.matches || document.hidden) { drive(next, 0); invalidate() }
     else { drive(next, -LANE); await roll(next, false) }
   }
-  onStage = () => current && shown === carId ? current.model : null
+  onStage = () => current && shown === carId ? current : null
   onSwitch = id => { show(id).catch(fallback) }
 
   if (!document.fullscreenEnabled) $('#full').hidden = true

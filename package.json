@@ -2,6 +2,17 @@
   "name": "indian-classics",
   "private": true,
   "description": "Famous Indian vehicles modelled with BlenderCLI, in a three.js showroom",
-  "scripts": {"test": "node tools/check.cjs out/look look && node tools/check.cjs out/phone phone && node tools/check.cjs out/touch touch && node tools/check.cjs out/save save && node tools/check.cjs out/fallback fallback", "thumbs": "node tools/thumbs.cjs"},
-  "devDependencies": {"@gltf-transform/core": "4.5.1", "@gltf-transform/extensions": "4.5.1", "@gltf-transform/functions": "4.5.1", "playwright": "*"}
+  "scripts": {
+    "test": "node tools/check.cjs out/look look && node tools/check.cjs out/phone phone && node tools/check.cjs out/touch touch && node tools/check.cjs out/save save && node tools/check.cjs out/fallback fallback",
+    "thumbs": "node tools/thumbs.cjs"
+  },
+  "devDependencies": {
+    "playwright": "*"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "1.3.0"
+  }
 }

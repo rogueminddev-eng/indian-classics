@@ -18,6 +18,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cabin  # noqa: E402
+
 args = sys.argv[sys.argv.index(__file__) + 1:] if __file__ in sys.argv else sys.argv[1:]
 parts, out = Path(args[0]), Path(args[1])
 ratio = float(args[2]) if len(args) > 2 else 1.0
@@ -76,7 +79,7 @@ M = {
     'ink': material('Plate lettering', (.02, .02, .025), 0, .5),
     'rib': material('Overrider rib', (.05, .05, .052), 0, .5),
     'seat': material('Seat vinyl', (.20, .035, .03), 0, .45),
-    'floor': material('Floor rubber', (.03, .028, .026), 0, .85),
+    'floor': material('Floor rubber', (.055, .052, .048), 0, .85),
     'bakelite': material('Bakelite', (.03, .028, .025), .1, .3),
     'dial': material('Dial face', (.88, .86, .80), 0, .4),
     'plate': material('Number plate', (.92, .92, .90), 0, .35),
@@ -86,6 +89,11 @@ M = {
     'surround': material('Lamp surround', (.085, .083, .080), 0, .5),
     'lamp_red': material('Tail lamp red', (.55, .01, .01), 0, .15, 0, 1, 0, .2),
 }
+M.update({
+    'gauge': material('Gauge black', (.012, .012, .014), 0, .35),
+    'marks': material('Dial marks', (.82, .82, .78), 0, .5),
+    'needle': material('Dial needle', (.75, .06, .015), 0, .4),
+})
 IDS = ['paint', 'trim', 'seal', 'chrome', 'black', 'glass']
 
 
@@ -628,11 +636,13 @@ mesh_object('Badge front', prism(mark, .010, f @ Matrix.Translation((.008, 0, 0)
 x, y, z, nx, ny, nz = anchors['plate_front']
 g = face_frame(Vector((x, 0, z)), (1, 0, .04))
 f = axis_frame(Vector((x, 0, z)), (1, 0, .04))
+mesh_object('Plate front rim', rbox((.004, .473, .130), .006, g @ Matrix.Translation((.0106, 0, 0))), 'black')
 mesh_object('Plate front', rbox((.006, .455, .112), .005, g @ Matrix.Translation((.012, 0, 0))), 'plate')
 text_object('Plate front text', 'DL 3C Z 6993', .066, f @ Matrix.Translation((0, -.002, .0155)), 'ink')
 x, y, z, nx, ny, nz = anchors['plate_rear']
 g = face_frame(Vector((x + .012, 0, z)), (nx, 0, nz))
 f = axis_frame(Vector((x + .012, 0, z)), (nx, 0, nz))
+mesh_object('Plate rear rim', rbox((.004, .473, .130), .006, g @ Matrix.Translation((.0036, 0, 0))), 'black')
 mesh_object('Plate rear', rbox((.006, .455, .112), .005, g @ Matrix.Translation((.005, 0, 0))), 'plate')
 text_object('Plate rear text', 'DL 3C Z 6993', .066, f @ Matrix.Translation((0, -.002, .0085)), 'ink')
 
@@ -643,7 +653,7 @@ x, y, z, nx, ny, nz = anchors['gate_lock']
 mesh_object('Tailgate lock', lathe([(0, .010), (.009, .010), (.012, .008), (.015, .0), (.015, -.004)], 28, axis_frame(Vector((x, 0, z)), (nx, 0, nz))), 'chrome')
 for nm, txt, size in (('maruti', 'MARUTI', .030), ('omni', 'OMNI', .046)):
     a = anchors[nm]
-    text_object('Badge ' + nm, txt, size, axis_frame(Vector(a[:3]) + Vector(a[3:6]) * .0050, a[3:6]), 'black' if nm == 'omni' else 'chrome', depth=.002)
+    text_object('Badge ' + nm, txt, size, axis_frame(Vector(a[:3]) + Vector(a[3:6]) * .0050, a[3:6]), 'black', depth=.002)
 
 # Side trim: bright strips inside the slide rail and the drip moulding along the roof.
 for sy, s in ((1, 'L'), (-1, 'R')):
@@ -704,8 +714,6 @@ mesh_object('Dashboard', rbox((.24, 1.18, .20), .06, Matrix.Translation((1.26, 0
 mesh_object('Dash top', rbox((.22, 1.14, .04), .018, Matrix.Translation((1.30, 0, 1.055))), 'dash')
 mesh_object('Instrument binnacle', rbox((.10, .34, .10), .03, Matrix.Translation((1.17, -.33, 1.065))), 'dash')
 dial = axis_frame(Vector((1.118, -.33, 1.068)), (-1, 0, .25))
-mesh_object('Instruments', merged(*[lathe([(0, .003), (.034, .003), (.037, .0)], 32, dial @ Matrix.Translation((dx, 0, 0))) for dx in (-.055, .055)]), 'dial')
-mesh_object('Interior mirror', rbox((.018, .22, .055), .009, Matrix.Translation((1.03, 0, 1.475))), 'black')
 steer = axis_frame(Vector((1.02, -.33, 1.00)), (-cos(radians(52)), 0, sin(radians(52))))
 rim = [(.185 + .012 * cos(2 * pi * k / 16), .012 * sin(2 * pi * k / 16)) for k in range(17)]
 mesh_object('Steering wheel', lathe(rim, 72, steer), 'bakelite')
@@ -714,8 +722,16 @@ for t in (pi * .5, pi * 1.5, pi * 1.0):
     sp = steer @ Matrix.Rotation(t, 4, 'Z') @ Matrix.Translation((.115, 0, 0))
     mesh_object(f'Steering spoke {t:.1f}', rbox((.14, .024, .008), .004, sp), 'bakelite')
 mesh_object('Steering column', lathe([(.024, 0), (.024, .30), (0, .30)], 24, axis_frame(steer @ Vector((0, 0, -.03)), (cos(radians(52)), 0, -sin(radians(52))))), 'bakelite')
-mesh_object('Gear lever', lathe([(.006, 0), (.006, .24), (.018, .25), (.02, .27), (.012, .29), (0, .292)], 20,
-                                axis_frame(Vector((.90, 0, .50)), (-.15, 0, 1))), 'bakelite')
+
+# Moulded rubber seals round the windscreen and rear window, covering the cut edges inside and out.
+seals = json.loads((parts / 'seals.json').read_text())
+for key, nm in (('screen', 'Windscreen seal'), ('backlight', 'Rear window seal')):
+    q = seals[key]
+    ups = [Vector(a[3:6]) for a in q]
+    mesh_object(nm, sweep([Vector(a[:3]) + n * .0005 for a, n in zip(q, ups)], superellipse(1, .0036, 2.6, 14), ups, closed=True, scale=[(a[6], 1) for a in q]), 'seal', sharp=70)
+    mesh_object(nm + ' inner', sweep([Vector(a[7:10]) for a in q], superellipse(1, .0050, 2.6, 12), ups, closed=True, scale=[(a[10], 1) for a in q]), 'seal', sharp=70)
+
+bpy.context.view_layer.update()
 
 
 def slide_check(name, hinge, travel=.78, lift=.052):
@@ -740,6 +756,15 @@ def slide_check(name, hinge, travel=.78, lift=.052):
             hits.append([round(dx, 3), dy, n])
     return {'ok': not hits, 'failures': hits, 'positions': len(path)}
 
+
+
+# Two dials in the binnacle.
+face = axis_frame(Vector((1.1190, -.33, 1.068)), (-1, 0, 0))
+mesh_object('Instrument panel', rbox((.235, .082, .003), .0014, face), 'gauge')
+cabin.gauge(globals(), 'Speedometer', face @ Matrix.Translation((.052, 0, .0020)), .036, 140, 20, bezel='black', unit='km/h')
+cabin.gauge(globals(), 'Fuel and temperature gauge', face @ Matrix.Translation((-.052, 0, .0020)), .036, 4, 1, .8, labels=['E', '', '', '', 'F'], sweep=200, bezel='black')
+cabin.fit(globals(), steer, .435, 1.255, 1.345, .98, .55, -.33, lever=((.96, 0, .435), (.885, 0, .755)), mirror=(1.005, 0, 1.485), bulkhead=False,
+          posts=[((.335, cy, 1.24), (.306, cy, 1.385)) for cy in (.33, -.33)])
 
 bpy.context.view_layer.update()
 # Clearance checks with BlenderCLI's assembly tools.

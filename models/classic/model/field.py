@@ -235,9 +235,9 @@ STARTER = at(.10, [(-.025, .505)])[0]
 
 def case(x, y, z):
     f = smax(CASE(x, z), np.abs(y) - .098, .014)
-    # Cooling ribs under the sump.
+    # Raised pad under the sump.
     ribs = smax(smax(np.abs(x - .03) - .075, np.abs(z - .244) - .014, .006), np.abs(y) - .070, .006)
-    f = smin(f, ribs + .003 * np.cos(x * 2 * np.pi / .014), .004)
+    f = smin(f, ribs, .006)
     # Joint line down the middle, and the flanges both covers bolt to.
     lip = np.minimum(smax(RCOVER(x, z) - .004, np.maximum(-y - .112, y + .06), .003), smax(LCOVER(x, z) - .004, np.maximum(y - .104, .06 - y), .003))
     return np.minimum(f, lip)

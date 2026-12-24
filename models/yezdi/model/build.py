@@ -82,7 +82,9 @@ M = {
     'seat': material('Seat cover', (.018, .018, .019), 0, .62),
     'stitch': material('Stitching', (.045, .045, .047), 0, .6),
     'panel': material('Dial face', (.008, .009, .011), 0, .10, .9),
-    'screen': material('Dial window', (.02, .05, .08), 0, .22, .5),
+    'screen': material('Dial window', (.020, .027, .015), 0, .22, .5),
+    'neutral': material('Neutral light', (.10, .75, .30), 0, .3),
+    'fuel': material('Fuel light', (.90, .42, .03), 0, .3),
     'chrome': material('Chrome', (.93, .93, .95), 1, .07),
     'mirror': material('Mirror glass', (.80, .83, .86), 1, .03),
     'alloy': material('Bright alloy', (.56, .56, .57), .92, .34),
@@ -1544,12 +1546,26 @@ tf = Matrix((Vector((0, -1, 0)), ud, nd)).transposed().to_4x4()
 tf.translation = face
 mesh_object('Dial case', plate_of(rr_(.1360, hd, .012), .0340, tf, .005), 'matte', steer)
 flat_shape('Dial glass', [rr_(.1240, hd - .010, .008)], tf @ Matrix.Translation((0, 0, .0003)), 0, .0006, 'panel', steer)
-flat_shape('Dial screen', [rr_(.1080, hd - .024, .003)], tf @ Matrix.Translation((0, .002, .0008)), 0, .0004, 'screen', steer)
-text_object('Dial speed', '88', .0260, tf @ Matrix.Translation((-.006, .006, .0012)), 'white', .0002, steer)
-text_object('Dial unit', 'km/h', .0060, tf @ Matrix.Translation((.022, .000, .0012)), 'white', .0002, steer)
-text_object('Dial gear', 'N', .0150, tf @ Matrix.Translation((.040, .010, .0012)), 'white', .0002, steer)
-text_object('Dial mode', 'ROAD', .0065, tf @ Matrix.Translation((-.040, -.020, .0012)), 'white', .0002, steer)
-mesh_object('Dial bars', merged(*[bar(tf @ Vector((-.048 + .0060 * i, .0235, .0012)), tf @ Vector((-.048 + .0060 * i, .0275, .0012)), .0042, .0004, 0, nd) for i in range(17)]), 'white', steer)
+sh = hd - .014
+flat_shape('Dial screen', [rr_(.1170, sh, .003)], tf @ Matrix.Translation((0, 0, .0008)), 0, .0004, 'screen', steer)
+at_ = lambda x, y, z=.0012: tf @ Matrix.Translation((x, y, z))
+disc = lambda r: [(r * cos(a), r * sin(a)) for a in np.linspace(0, 2 * pi, 49)[:-1]]
+lr, lx, ly = sh * .385, -.0265, -.0045
+flat_shape('Dial round', [disc(lr)], at_(lx, ly, .0011), 0, .0003, 'panel', steer)
+flat_shape('Dial name disc', [disc(sh * .20)], at_(.0385, -.0015, .0011), 0, .0003, 'panel', steer)
+arc = [Vector((lx + lr * .86 * cos(a), ly + lr * .86 * sin(a), .0016)) for a in np.linspace(radians(205), radians(-15), 41)]
+mesh_object('Dial scale', merged(*[bar(tf @ p, tf @ q, .0007, .0002, 0, nd) for p, q in zip(arc, arc[1:])],
+                                 *[bar(tf @ Vector((lx + lr * .86 * cos(a), ly + lr * .86 * sin(a), .0016)), tf @ Vector((lx + lr * .93 * cos(a), ly + lr * .93 * sin(a), .0016)), .0012, .0002, 0, nd) for a in np.linspace(radians(205), radians(-15), 7)],
+                                 bar(tf @ Vector((lx - lr * .62, ly - lr * .30, .0016)), tf @ Vector((lx + lr * .70, ly - lr * .30, .0016)), .0006, .0002, 0, nd)), 'white', steer)
+for i_, a in enumerate(np.linspace(radians(205), radians(-15), 7)):
+    text_object(f'Dial rpm {2 * i_}', str(2 * i_), .0042, at_(lx + lr * .72 * cos(a), ly + lr * .72 * sin(a), .0015), 'white', .0002, steer)
+text_object('Dial speed', '0', .0200, at_(lx, ly + lr * .28, .0015), 'white', .0002, steer)
+text_object('Dial unit', 'km/h', .0036, at_(lx + lr * .44, ly + lr * .10, .0015), 'white', .0002, steer)
+text_object('Dial clock', '05:03', .0062, at_(lx + lr * .10, ly - lr * .62, .0015), 'white', .0002, steer)
+text_object('Dial mode', 'ROAD', .0034, at_(lx + lr * .30, ly - lr * .13, .0015), 'white', .0002, steer)
+text_object('Dial name', 'YEZDI', .0056, at_(.0385, -.0015, .0015), 'white', .0002, steer)
+text_object('Dial neutral', 'N', .0052, at_(0, sh / 2 - .0052, .0013), 'neutral', .0002, steer)
+mesh_object('Dial fuel light', rbox((.0032, .0044, .0004), .0001, at_(.0460, sh / 2 - .0052, .0014)), 'fuel', steer)
 mesh_object('Dial stay', merged(bar(face - nd * .030 - ud * .030, Vector((.4650, 0, 1.0700)), .070, .020, .004), bar(face - nd * .034, Vector((.5060, 0, 1.1700)), .060, .014, .003)), 'black', steer)
 # Arms from the lamp brackets up to the screen.
 for sd, k in (('L', 1), ('R', -1)):

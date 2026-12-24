@@ -2,7 +2,7 @@
 # Full build: fine field, BlenderCLI assembly and checks, Cycles renders, web assets.
 set -e
 cd "$(dirname "$0")/.."
-B=${BLENDERCLI:-/home/user/blendercli-bin/BlenderCLI-v0.4.0-linux-x64/blender}
+B=${BLENDERCLI:-blender}
 [ "$1" = assemble ] || python3 model/mesh.py out/parts .0025
 $B model/build.py out/parts out/build .22 > out/build.log 2>&1
 grep -E "TRIANGLES|CLEARANCE" out/build.log

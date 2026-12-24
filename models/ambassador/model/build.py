@@ -18,6 +18,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cabin  # noqa: E402
+
 args = sys.argv[sys.argv.index(__file__) + 1:] if __file__ in sys.argv else sys.argv[1:]
 parts, out = Path(args[0]), Path(args[1])
 ratio = float(args[2]) if len(args) > 2 else 1.0
@@ -79,12 +82,18 @@ M = {
     'ink': material('Plate lettering', (.02, .02, .025), 0, .5),
     'rib': material('Overrider rib', (.05, .05, .052), 0, .5),
     'seat': material('Seat vinyl', (.11, .06, .045), 0, .45),
-    'floor': material('Floor rubber', (.03, .028, .026), 0, .85),
+    'floor': material('Floor rubber', (.055, .052, .048), 0, .85),
     'bakelite': material('Bakelite', (.03, .028, .025), .1, .3),
     'dial': material('Dial face', (.88, .86, .80), 0, .4),
     'plate': material('Number plate', (.86, .86, .83), 0, .35),
     'rubber': material('Bumper rubber', (.02, .02, .021), 0, .6),
 }
+M.update({
+    'gauge': material('Gauge black', (.012, .012, .014), 0, .35),
+    'marks': material('Dial marks', (.82, .82, .78), 0, .5),
+    'needle': material('Dial needle', (.75, .06, .015), 0, .4),
+    'pipe': material('Exhaust steel', (.20, .18, .165), .85, .48),
+})
 IDS = ['paint', 'trim', 'seal', 'chrome', 'black', 'glass']
 
 
@@ -663,7 +672,6 @@ mesh_object('Plate rear', prism([(-.17, -.092), (.17, -.092), (.17, .092), (-.17
 text_object('Plate rear text top', 'WBK', .078, f @ Matrix.Translation((0, .04, .0095)), 'ink')
 text_object('Plate rear text bottom', '1957', .078, f @ Matrix.Translation((0, -.042, .0095)), 'ink')
 mesh_object('Plate lamp', rbox((.05, .22, .032), .012, g @ Matrix.Translation((.012, 0, .108))), 'chrome')
-mesh_object('Boot handle', rbox((.03, .1, .022), .009, g @ Matrix.Translation((.012, 0, -.15))), 'chrome')
 
 # Cabin: floor, two bench seats, dashboard and a right-hand-drive wheel.
 mesh_object('Floor', rbox((1.95, 1.06, .03), .01, Matrix.Translation((-.22, 0, .345))), 'floor')
@@ -676,8 +684,6 @@ mesh_object('Parcel shelf', rbox((.2, 1.2, .02), .005, Matrix.Translation((-1.1,
 mesh_object('Dashboard', rbox((.2, 1.16, .15), .04, Matrix.Translation((.70, 0, .985))), 'trim')
 mesh_object('Dash top', rbox((.22, 1.16, .03), .012, Matrix.Translation((.705, 0, 1.065))), 'black')
 dial = axis_frame(Vector((.597, -.36, .995)), (-1, 0, 0))
-mesh_object('Speedometer', lathe([(0, .004), (.06, .004), (.068, .0), (.074, -.01)], 40, dial), 'dial')
-mesh_object('Speedometer bezel', lathe([(.06, .004), (.066, .012), (.074, .01), (.076, -.002)], 40, dial), 'chrome')
 steer = axis_frame(Vector((.45, -.36, 1.0)), (-cos(radians(32)), 0, sin(radians(32))))
 rim = []
 for k in range(17):
@@ -690,6 +696,69 @@ for t in (pi * .5, pi * 1.5):
     mesh_object(f'Steering spoke {t:.1f}', rbox((.18, .022, .008), .004, sp), 'bakelite')
 col_start = steer @ Vector((0, 0, -.03))
 mesh_object('Steering column', lathe([(.022, 0), (.022, .3), (0, .3)], 24, axis_frame(col_start, (1, 0, -.62))), 'bakelite')
+
+
+# Moulded rubber seals round the windscreen and rear window, covering the cut edges inside and out.
+seals = json.loads((parts / 'seals.json').read_text())
+for key, nm in (('screen', 'Windscreen seal'), ('backlight', 'Rear window seal')):
+    q = seals[key]
+    ups = [Vector(a[3:6]) for a in q]
+    mesh_object(nm, sweep([Vector(a[:3]) + n * .0005 for a, n in zip(q, ups)], superellipse(1, .0036, 2.6, 14), ups, closed=True, scale=[(a[6], 1) for a in q]), 'seal', sharp=70)
+    mesh_object(nm + ' inner', sweep([Vector(a[7:10]) for a in q], superellipse(1, .0050, 2.6, 12), ups, closed=True, scale=[(a[10], 1) for a in q]), 'seal', sharp=70)
+
+bpy.context.view_layer.update()
+
+def under_y(x, y):
+    """Lowest skin above the ground at (x, y)."""
+    hit = cabin.tree('Body').ray_cast(Vector((x, y, -.1)), Vector((0, 0, 1)))[0]
+    return hit.z if hit else .32
+
+
+def tail_pipe(name, y, x0, x1, r=.019, drop=.030):
+    """Exhaust tail pipe slung under the floor, with its hanger, turned slightly down at the end."""
+    lift = lambda a, b: min(under_y(x, y) for x in np.linspace(a, b, 7)) - r - drop * .4
+    xm = x0 + (x1 - x0) * .55
+    z0, z = lift(x0, xm), lift(xm, x1 + .10)      # low under the floor, then up to the tail panel's edge
+    path = smooth_path([(x0, y, z0), (xm, y, z0), (xm + (x1 - xm) * .45, y, max(z0, z)), (x1 + .06, y, z), (x1, y, z - .010)], 6)
+    mesh_object(name, sweep(path, superellipse(r, r, 2, 24), (0, 0, 1)), 'pipe')
+    mesh_object(name + ' bore', lathe([(0, 0), (r * .84, 0)], 24, axis_frame(path[-1] + (path[-1] - path[-2]).normalized() * .0006, path[-1] - path[-2])), 'black')
+    top = under_y(x1 + .12, y)
+    mesh_object(name + ' hanger', merged(bar((x1 + .12, y, z + r - .004), (x1 + .12, y, top + .006), .022, .006, .002, (1, 0, 0))), 'rubber')
+
+
+# Instruments: speedometer in front of the driver, a smaller four-in-one gauge towards the middle.
+cabin.gauge(globals(), 'Speedometer', axis_frame(Vector((.5985, -.36, .990)), (-1, 0, 0)), .060, 140, 20, unit='km/h')
+cabin.gauge(globals(), 'Fuel and temperature gauge', axis_frame(Vector((.5985, -.21, .990)), (-1, 0, 0)), .038, 4, 1, .8, labels=['E', '', '', '', 'F'], sweep=200)
+mesh_object('Glovebox lid', rbox((.010, .36, .085), .006, Matrix.Translation((.5990, .32, .985))), 'trim')
+mesh_object('Glovebox knob', lathe([(.004, 0), (.004, .010), (.009, .013), (.009, .019), (0, .021)], 20, axis_frame(Vector((.594, .32, 1.010)), (-1, 0, 0))), 'chrome')
+mesh_object('Dash switches', merged(*[lathe([(.0075, 0), (.0085, .004), (.0045, .006), (.0045, .013), (.0085, .016), (.0085, .022), (0, .024)], 18, axis_frame(Vector((.6005, y, .957)), (-1, 0, 0))) for y in (-.13, -.095, -.060, -.025)]), 'chrome')
+cabin.fit(globals(), steer, .360, .755, .900, 1.06, .58, -.36, column=(.24, .155), mirror=(.455, 0, 1.415))
+
+# Tail pipe on the left, mudflaps behind the rear wheels.
+tail_pipe('Exhaust', .27, -1.55, BUMPER_X[-1] - .012)
+for sy, s in ((1, 'L'), (-1, 'R')):
+    flap = Matrix.Translation((-AXLE_X + AXLE_OFFSET - .385, sy * .665, .255)) @ Matrix.Rotation(radians(5), 4, 'Y')
+    mesh_object('Mudflap ' + s, rbox((.006, .20, .26), .002, flap), 'rubber')
+    text_object('Mudflap lettering ' + s, 'AMBASSADOR', .022, axis_frame(flap @ Vector((-.0034, 0, -.07)), (-1, 0, -.09)), 'marks', depth=.0004)
+
+# Name on the bonnet's leading edge and on the boot; T-handle under the number plate.
+skin_ = cabin.tree('Body')
+
+
+def on_skin(y, z, sign):
+    p, n = skin_.ray_cast(Vector((sign * 3, y, z)), Vector((-sign, 0, 0)))[:2]
+    return p, n if n.x * sign > 0 else -n
+
+
+cabin.letters(globals(), 'Bonnet lettering', 'AMBASSADOR', .036, lambda t: on_skin(-.165 + .33 * t, .905, 1), 'chrome', .002, .001)
+p, n = on_skin(-.36, .60, -1)
+g = face_frame(p, n)
+mesh_object('Boot badge', rbox((.004, .150, .034), .0018, g @ Matrix.Translation((.002, 0, 0))), 'black')
+text_object('Boot badge lettering', 'AMBASSADOR', .019, axis_frame(p + n * .0042, n), 'chrome', depth=.0006)
+p, n = on_skin(0, .592, -1)
+g = face_frame(p, n)
+mesh_object('Boot handle', merged(lathe([(.020, -.004), (.020, .003), (.013, .007), (.009, .020), (.0085, .030)], 28, axis_frame(p, n)),
+                                  sweep([g @ Vector((.030, y, -.004 * (y / .05) ** 2)) for y in np.linspace(-.052, .052, 9)], superellipse(.0085, .0075, 2.4, 16), (0, 0, 1), scale=[(k, k) for k in (.6, .85, 1, 1, 1.05, 1, 1, .85, .6)])), 'chrome')
 
 bpy.context.view_layer.update()
 

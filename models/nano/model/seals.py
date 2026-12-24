@@ -1,0 +1,79 @@
+"""Rubber seals for the windscreen and rear window, traced from field.py's own openings.
+
+Usage: python3 model/seals.py out/parts   (writes seals.json: per window, points with skin normals)
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from skimage.measure import find_contours
+
+import field as F
+
+
+def skin_x(y, z, x0, x1, n=70):
+    """First skin crossing along x from x0 towards x1, per (y, z); nan where the ray misses."""
+    xs = np.linspace(x0, x1, n)
+    v = np.stack([F.solid(np.full_like(y, x), y, z) for x in xs])
+    i = np.argmax(v < 0, axis=0)
+    ok = (v.min(0) < 0) & (i > 0)
+    i = np.maximum(i, 1)
+    a, b = xs[i - 1], xs[i]
+    for _ in range(9):
+        m = (a + b) / 2
+        out = F.solid(m, y, z) > 0
+        a, b = np.where(out, m, a), np.where(out, b, m)
+    return np.where(ok, (a + b) / 2, np.nan)
+
+
+def normal(p, e=.003):
+    x, y, z = p
+    g = np.array([F.solid(x + e, y, z) - F.solid(x - e, y, z), F.solid(x, y + e, z) - F.solid(x, y - e, z), F.solid(x, y, z + e) - F.solid(x, y, z - e)], float).ravel()
+    return g / np.linalg.norm(g)
+
+
+def trace(cut, x0, x1, step=.012):
+    ys, zs = np.linspace(-.8, .8, 161), np.linspace(.85, 1.75, 91)
+    Y, Z = np.meshgrid(ys, zs, indexing='ij')
+    X = skin_x(Y, Z, x0, x1)
+    g = np.where(np.isnan(X), .05, cut(np.nan_to_num(X), Y, Z))
+    loop = max(find_contours(g, 0), key=len)
+    y, z = np.interp(loop[:, 0], range(161), ys), np.interp(loop[:, 1], range(91), zs)
+    x = skin_x(y, z, x0, x1)
+    keep = ~np.isnan(x)
+    p = np.stack([x, y, z], 1)[keep]
+    p = p[np.r_[True, np.linalg.norm(np.diff(p, axis=0), axis=1) > 1e-6]]
+    if np.linalg.norm(p[0] - p[-1]) < 1e-6:
+        p = p[:-1]
+    # Even spacing, then a light circular smoothing against grid steps.
+    q = np.vstack([p, p[:1]])
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    s = np.linspace(0, d[-1], int(d[-1] / step) + 1)[:-1]
+    p = np.stack([np.interp(s, d, q[:, k]) for k in range(3)], 1)
+    for _ in range(2):
+        p = (np.roll(p, 1, 0) + 2 * p + np.roll(p, -1, 0)) / 4
+    nrm = np.array([normal(a) for a in p])
+    run = np.roll(p, -1, 0) - np.roll(p, 1, 0)
+    inward = np.cross(nrm, run)
+    inward /= np.linalg.norm(inward, axis=1, keepdims=True)
+    inward *= np.sign(((p.mean(0) - p) * inward).sum(1).mean())
+    # Room to the nearest door, on the skin and on the inside of the panel: the seal narrows
+    # there and steps into the glass, so the door still swings past it.
+    rows = []
+    for depth, want in ((0., .0085), (-F.SHELL - .001, .0120)):
+        q = p + nrm * depth
+        room = np.min([F.door_region(q[:, 0], q[:, 1], q[:, 2], *d) for d in F.DOORS.values()], axis=0) - F.GAP
+        half = np.clip((room - .0025) / 1.15, .0030, want)
+        step_in = np.maximum(0, half * 1.15 + .0025 - room)
+        kernel = np.ones(5) / 5
+        half, step_in = (np.convolve(np.r_[v[-2:], v, v[:2]], kernel, 'valid') for v in (half, step_in))
+        rows += [q + inward * step_in[:, None], half[:, None]]
+    return np.hstack([rows[0], nrm, rows[1], rows[2], rows[3]]).round(5).tolist()
+
+
+out = {'screen': trace(F.screen_cut, 1.75, .1), 'backlight': trace(F.backlight_cut, -2.0, -.6)}
+for k in ('screen', 'backlight'):
+    a = np.array(out[k])
+    print(k, len(a), a[:, :3].min(0).round(3), a[:, :3].max(0).round(3), 'largest gap', np.linalg.norm(a[:, :3] - np.roll(a[:, :3], 1, 0), axis=1).max().round(4))
+(Path(sys.argv[1]) / 'seals.json').write_text(json.dumps(out))

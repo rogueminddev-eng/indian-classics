@@ -847,6 +847,12 @@ load_part('Tail cowl', ['paint'], keep=1.3)
 load_part('Tail stalk', ['matte'])
 load_part('Rear hugger', ['matte'])
 tank = bpy.data.objects['Tank']
+# Gold name and peak line across the front of the tank top.
+fr = Matrix((Vector((0, -1, 0)), Vector((1, 0, 0)), Vector((0, 0, 1)))).transposed().to_4x4()
+fr.translation = Vector((.272, 0, 1.2))
+conform(word('Tank top name', 'HIM\u039bL\u039bY\u039bN', .066, .0092, fr, 'gold', .0003, 1.04), tank, (0, 0, 1), .0004)
+ridge = [(-.030, .0085), (-.018, .0120), (-.012, .0108), (-.004, .0165), (.002, .0140), (.008, .0170), (.017, .0112), (.022, .0125), (.031, .0085)]
+conform(mesh_object('Tank top peaks', merged(*[bar(fr @ Vector((*p, 0)), fr @ Vector((*q, 0)), .0012, .0003, 0) for p, q in zip(ridge, ridge[1:])]), 'gold'), tank, (0, 0, 1), .0004)
 for sd, k in (('L', 1), ('R', -1)):
     load_part('Side panel ' + sd, ['paint', 'gold'])
     a = anchors['word'][sd]
@@ -1120,6 +1126,15 @@ mesh_object('Chain guard', merged(prism(cg([(410, 440), (560, 455), (800, 495), 
                                   prism(cg([(800, 540), (872, 548), (790, 600), (742, 650), (736, 690), (690, 690), (705, 610)]), .020, plate_at, .003)), 'matte')
 mesh_object('Chain guard bolt', lathe([(.010, -.003), (.010, .002), (.007, .004), (0, .004)], 20, axis_frame(Vector((cg([(692, 655)])[0][0] * -1, .150, cg([(692, 655)])[0][1])), (0, 1, 0))), 'steel')
 mesh_object('Front sprocket cover', rbox((.110, .040, .120), .018, Matrix.Translation((-.150, .128, .405)), 4), 'engine')
+
+# Small fixings brought to the surface they sit on.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from settle import settle  # noqa: E402
+bpy.context.view_layer.update()
+for sd, k in (('L', 1), ('R', -1)):
+    settle('Arm end bolt ' + sd, (-1, 0, 0), .006)
+for nm in [o.name for o in bpy.data.objects if o.name.startswith('Cover bolts ')]:
+    settle(nm, (0, 1 if nm.lower().endswith((' l', 'left')) else -1, 0), .0045, reach=.016)
 
 bpy.context.view_layer.update()
 # Clearance: turn the bars and spin the wheels, testing against everything that stays put.

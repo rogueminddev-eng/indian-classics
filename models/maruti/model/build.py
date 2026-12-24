@@ -18,6 +18,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cabin  # noqa: E402
+
 args = sys.argv[sys.argv.index(__file__) + 1:] if __file__ in sys.argv else sys.argv[1:]
 parts, out = Path(args[0]), Path(args[1])
 ratio = float(args[2]) if len(args) > 2 else 1.0
@@ -82,7 +85,7 @@ M = {
     'ink': material('Plate lettering', (.02, .02, .025), 0, .5),
     'rib': material('Overrider rib', (.05, .05, .052), 0, .5),
     'seat': material('Seat vinyl', (.20, .035, .03), 0, .45),
-    'floor': material('Floor rubber', (.03, .028, .026), 0, .85),
+    'floor': material('Floor rubber', (.055, .052, .048), 0, .85),
     'bakelite': material('Bakelite', (.03, .028, .025), .1, .3),
     'dial': material('Dial face', (.88, .86, .80), 0, .4),
     'plate': material('Number plate', (.92, .92, .90), 0, .35),
@@ -91,6 +94,11 @@ M = {
     'dash': material('Dash plastic', (.035, .035, .038), 0, .7),
     'lamp_red': material('Tail lamp red', (.55, .01, .01), 0, .15, 0, 1, 0, .2),
 }
+M.update({
+    'gauge': material('Gauge black', (.012, .012, .014), 0, .35),
+    'marks': material('Dial marks', (.82, .82, .78), 0, .5),
+    'needle': material('Dial needle', (.75, .06, .015), 0, .4),
+})
 IDS = ['paint', 'trim', 'seal', 'chrome', 'black', 'glass']
 
 
@@ -736,8 +744,8 @@ g = face_frame(Vector((x, 0, z)), (nx, 0, nz))
 mesh_object('Tailgate handle', prism([(-.055, -.014), (.055, -.014), (.055, .014), (-.055, .014)], .014, g @ Matrix.Translation((.008, 0, 0)), .006), 'black')
 mesh_object('Tailgate lock', lathe([(0, .0), (.011, 0), (.011, .006), (0, .007)], 24, axis_frame(Vector((x - .006, 0, z)), (nx, 0, nz))), 'chrome')
 script = axis_frame(Vector((x + .006, .34, z + .002)), (nx, 0, nz))
-text_object('Badge Maruti', 'MARUTI', .036, script, 'chrome', depth=.0015)
-text_object('Badge 800', '800', .04, axis_frame(Vector((x + .006, -.36, z + .002)), (nx, 0, nz)), 'chrome', depth=.0015)
+text_object('Badge Maruti', 'MARUTI', .036, script, 'black', depth=.0015)
+text_object('Badge 800', '800', .04, axis_frame(Vector((x + .006, -.36, z + .002)), (nx, 0, nz)), 'black', depth=.0015)
 
 # Black door mirrors on the front doors' window sails; they swing with the doors.
 x, y, z = anchors['mirror']
@@ -789,7 +797,6 @@ mesh_object('Parcel shelf', rbox((.26, 1.0, .015), .005, Matrix.Translation((-1.
 mesh_object('Dashboard', rbox((.24, 1.16, .16), .05, Matrix.Translation((.55, 0, .86))), 'dash')
 mesh_object('Dash top', rbox((.26, 1.16, .035), .015, Matrix.Translation((.56, 0, .94))), 'dash')
 dial = axis_frame(Vector((.43, -.33, .885)), (-1, 0, .25))
-mesh_object('Instrument cluster', lathe([(0, .004), (.075, .004), (.08, .0), (.082, -.012)], 40, dial @ Matrix.Scale(1, 4)), 'dial')
 steer = axis_frame(Vector((.30, -.33, .87)), (-cos(radians(30)), 0, sin(radians(30))))
 rim = [(.175 + .012 * cos(2 * pi * k / 16), .012 * sin(2 * pi * k / 16)) for k in range(17)]
 mesh_object('Steering wheel', lathe(rim, 72, steer), 'bakelite')
@@ -799,9 +806,32 @@ for t in (pi * .5, pi * 1.5, pi * 1.0):
     mesh_object(f'Steering spoke {t:.1f}', rbox((.14, .022, .008), .004, sp), 'bakelite')
 col_start = steer @ Vector((0, 0, -.03))
 mesh_object('Steering column', lathe([(.022, 0), (.022, .26), (0, .26)], 24, axis_frame(col_start, (1, 0, -.55))), 'bakelite')
-mesh_object('Gear lever', lathe([(.006, 0), (.006, .24), (.018, .25), (.02, .27), (.012, .29), (0, .292)], 20,
-                                axis_frame(Vector((.22, 0, .30)), (-.15, 0, 1))), 'bakelite')
 
+
+# Hooded instrument pod: speedometer, and fuel and temperature beside it.
+mesh_object('Instrument binnacle', rbox((.10, .33, .125), .028, Matrix.Translation((.452, -.33, .918)) @ Matrix.Rotation(radians(12), 4, 'Y'), 5), 'dash')
+face = axis_frame(Vector((.4015, -.33, .925)), (-cos(radians(12)), 0, sin(radians(12))))
+mesh_object('Instrument panel', rbox((.27, .100, .004), .0018, face), 'gauge')
+cabin.gauge(globals(), 'Speedometer', face @ Matrix.Translation((.045, 0, .0025)), .044, 140, 20, bezel='black', unit='km/h')
+cabin.gauge(globals(), 'Fuel gauge', face @ Matrix.Translation((-.052, .022, .0025)), .021, 4, 1, .8, labels=['E', '', '', '', 'F'], sweep=180, bezel='black')
+cabin.gauge(globals(), 'Temperature gauge', face @ Matrix.Translation((-.052, -.024, .0025)), .021, 4, 1, 1.4, labels=['C', '', '', '', 'H'], sweep=180, bezel='black')
+mesh_object('Radio', rbox((.012, .18, .052), .004, Matrix.Translation((.432, 0, .845))), 'black')
+mesh_object('Radio knobs', merged(*[lathe([(.0095, 0), (.0095, .012), (0, .013)], 20, axis_frame(Vector((.427, y, .845)), (-1, 0, 0))) for y in (-.072, .072)]), 'chrome')
+mesh_object('Face vents', merged(*[rbox((.010, .10, .0045), .0018, Matrix.Translation((.431, y, z))) for y in (-.055, .055, .50) for z in (.888, .897, .906, .915)]), 'black')
+cabin.fit(globals(), steer, .285, .675, .780, .98, .50, -.33, lever=((.24, 0, .285), (.175, 0, .545)), mirror=(.268, 0, 1.293),
+          posts=[((-.405, cy, .94), (-.442, cy, 1.05)) for cy in (.30, -.30)])
+mesh_object('Exhaust hangers', merged(bar((-1.56, -.42, .250), (-1.56, -.42, .300), .020, .006, .002, (1, 0, 0))), 'tyre')
+
+
+# Moulded rubber seals round the windscreen and rear window, covering the cut edges inside and out.
+seals = json.loads((parts / 'seals.json').read_text())
+for key, nm in (('screen', 'Windscreen seal'), ('backlight', 'Rear window seal')):
+    q = seals[key]
+    ups = [Vector(a[3:6]) for a in q]
+    mesh_object(nm, sweep([Vector(a[:3]) + n * .0005 for a, n in zip(q, ups)], superellipse(1, .0036, 2.6, 14), ups, closed=True, scale=[(a[6], 1) for a in q]), 'seal', sharp=70)
+    mesh_object(nm + ' inner', sweep([Vector(a[7:10]) for a in q], superellipse(1, .0050, 2.6, 12), ups, closed=True, scale=[(a[10], 1) for a in q]), 'seal', sharp=70)
+
+bpy.context.view_layer.update()
 bpy.context.view_layer.update()
 # Clearance checks with BlenderCLI's assembly tools.
 report = {}

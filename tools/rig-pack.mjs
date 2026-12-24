@@ -61,7 +61,7 @@ const finish = doc => {
 const summary = doc => {
   const root = doc.getRoot(), names = root.listNodes().map(n => n.getName()).filter(Boolean)
   return {
-    pivots: names.filter(n => /_pivot_node$|^Steering(_wheel)?_pivot$|_(lever|pedal)_pivot$|^Axle_[FR][LR]?$|^Door_.._hinge$|^Steer_F.$|^Suspension_..$|^(Mount|Light)_|^Lamp_.*_On$|^Vehicle$/.test(n)).sort(),
+    pivots: names.filter(n => /_pivot_node$|^Steering(_wheel)?_pivot$|_(lever|pedal)_pivot$|^Axle_[FR][LR]?$|^Door_.._hinge$|^Steer_F.$|^Suspension_..?$|_stretch$|^Shock(_[LR])?(_lower|_spring)?$|^Chain_(upper|lower|front|rear)$|^(Bonnet|Boot|Tailgate)_hinge$|^(Mount|Light)_|^Lamp_.*_On$|^Vehicle$/.test(n)).sort(),
     clips: root.listAnimations().map(a => `${a.getName()} ${a.listChannels().length}`).sort(),
     materials: root.listMaterials().map(m => m.getName()).sort(),
   }

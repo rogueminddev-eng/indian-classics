@@ -168,12 +168,10 @@ def skin(x, y, z):
     t = .0038
     # Bonnet: across the front over the bumper, up round the lamps, then to the screen pillars.
     front = x > 1.0
-    line = (np.abs(z - .657 - .32 * y * y) < t) & (ay < .366)
-    side_top = (z > 1.015) & (z < 1.085) & (np.abs(ay - np.interp(z, [1.022, 1.053, 1.081], [.605, .600, .591])) < t * .8)
     wing = (np.abs((z - 1.061) - (ay - .603) * -.70) < t) & (ay > .598) & (ay < .675) & (z > 1.0) & (x > .97)
     lampgap = np.abs(F.headlamp_sd(y, z)) < .0045
     bump = (ay > .597) & (z > .50) & (z < .806) & (np.abs(x - F.seam_front(z)) < t)
-    m[front & (line | side_top | bump | lampgap)] = SEAL
+    m[front & (bump | lampgap)] = SEAL
     m[(x > .95) & wing] = SEAL
     # Tailgate and rear bumper.
     back = x < -1.0
@@ -200,6 +198,7 @@ def skin(x, y, z):
     m[F.wheelhouse(x, y, z) > -.009] = BLACK
     rim = inner & ~(front & ((F.grille_sd(y, z) < .006) | (F.fog_sd(y, z) < .006))) & ~(back & ((F.slats_sd(y, z) < .008) | (F.recess_sd(y, z) < .008)))
     m[rim] = TRIM
+    m[rim & (x > .99) & (z < 1.03)] = PAINT       # under the bonnet
     return m
 
 
@@ -213,6 +212,9 @@ def want(k):
 box_lo, box_hi = (-1.56, -.79, .16), (1.64, .79, 1.68)
 if want('body'):
     polygonise('Body', F.body, box_lo, box_hi, skin)
+
+if want('lids'):
+    polygonise('Bonnet', F.lid('Bonnet'), (.98, -.66, .60), (1.62, .66, 1.14), skin)
 
 AMBER, CLEAR, RED, DARK = 7, 8, 9, 10
 
@@ -283,6 +285,7 @@ ahead = lambda y, z: on((2.0, y, z), (-1, 0, 0))
 behind = lambda y, z: on((-2.0, y, z), (1, 0, 0))
 above = lambda x, y: on((x, y, 2.0), (0, 0, -1))
 anchors = {
+    'bonnet_hinge': above(F.cowl_x(0) + .010, 0),
     'handle_front': side(.008, .899), 'handle_rear': side(-.888, .979), 'lock': side(-.067, .830),
     'hinge_front': side(.738, .62), 'hinge_rear': side(-.128, .62), 'marker': side(.870, .848),
     'mirror': side(.735, 1.030), 'badge': ahead(0, .805), 'plate_front': ahead(0, .499), 'plate_rear': behind(0, .545),

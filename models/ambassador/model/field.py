@@ -21,7 +21,7 @@ AXLES = (AXLE_X + AXLE_OFFSET, -AXLE_X + AXLE_OFFSET)
 AXLE_Z = 0.322           # 165/80 R15 rolling radius
 TRACK_Y = 0.68
 ARCH_R, ARCH_Z = 0.39, 0.35
-WHEELHOUSE = 0.545
+WHEELHOUSE = (.415, 0.545)   # inner walls, front and rear: the front ones leave room to steer
 SHELL = 0.024            # sheet plus trim thickness
 GAP = 0.004              # half of each shut line
 EDGE = 0.007             # rounding of cut edges (door shuts, window openings)
@@ -139,10 +139,10 @@ def lower(x, y, z):
     opening = np.maximum(sd_poly(y, z, GRILLE) - .006, 1.96 - x)
     f = smax(f, -opening, .012)
     # Wheel arches run through the body as a tunnel, hidden in shadow.
-    for ax in AXLES:
+    for ax, wall in zip(AXLES, WHEELHOUSE):
         arch = ARCH_R - np.sqrt((xa - ax) ** 2 + (z - ARCH_Z) ** 2)
         # Inner wheelhouse walls stop the arch at the tyre's inner face.
-        arch = smin(arch, np.abs(y) - WHEELHOUSE, .02)
+        arch = smin(arch, np.abs(y) - wall, .02)
         f = smax(f, arch, .02)
     return f
 
@@ -170,9 +170,9 @@ LAMP_X, LAMP_Y, LAMP_Z = 1.975, .59, .82
 def wheelhouse(x, y, z):
     """Positive inside the arch cut, about zero on the wheelhouse surfaces."""
     c = -np.inf
-    for ax in AXLES:
+    for ax, wall in zip(AXLES, WHEELHOUSE):
         arch = ARCH_R - np.sqrt((x - ax) ** 2 + (z - ARCH_Z) ** 2)
-        c = np.maximum(c, smin(arch, np.abs(y) - WHEELHOUSE, .02))
+        c = np.maximum(c, smin(arch, np.abs(y) - wall, .02))
     return c
 
 
@@ -297,6 +297,22 @@ DOORS = {"Door FL": (FRONT_DOOR, 1), "Door FR": (FRONT_DOOR, -1),
          "Door RL": (REAR_DOOR, 1), "Door RR": (REAR_DOOR, -1)}
 
 
+def bonnet_region(x, y, z):
+    """The bonnet between the wing valleys, from the cowl over the beak to just above the grille."""
+    ay = np.abs(y)
+    lip = np.where(x > 1.74, grille_top(np.minimum(ay, .44)) + .02, .78)
+    side = np.interp(x, [1.70, 1.82], [.5, .452])          # clear of the lamp rims
+    return np.maximum(np.maximum(ay - side, 1.0 - x), lip - z)
+
+
+def boot_region(x, y, z):
+    return np.maximum(np.maximum(np.abs(y) - .5, x + 1.5), .552 - z)
+
+
+LIDS = {'Bonnet': bonnet_region, 'Boot': boot_region}
+LID_GAP = .003
+
+
 def shell(x, y, z):
     f = solid(x, y, z)
     s = np.maximum(f, -f - SHELL)
@@ -307,7 +323,13 @@ def body(x, y, z):
     s = shell(x, y, z)
     for outline, sign in DOORS.values():
         s = smax(s, GAP - door_region(x, y, z, outline, sign), EDGE)
+    for region in LIDS.values():
+        s = smax(s, LID_GAP - region(x, y, z), .004)
     return s
+
+
+def lid(name):
+    return lambda x, y, z: smax(shell(x, y, z), LIDS[name](x, y, z) + LID_GAP, .004)
 
 
 def door(name):

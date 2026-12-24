@@ -176,11 +176,7 @@ def skin(x, y, z):
     m[front & (face <= -.002)] = SURROUND
     m[front & (F.opening_sd(y, z) < -.003) & (so < -.004)] = PAINT
     m[front & (F.headlamp_sd(y, z) < .004) & (so < -.010)] = BLACK
-    # Tailgate shut line, and black tail lamp wells.
-    gate = (np.abs(ay - F.gate_y(z)) < t) & (z > F.GATE_Z0) & (z < 1.548)
-    foot = (np.abs(z - F.GATE_Z0) < t) & (ay < F.gate_y(F.GATE_Z0))
-    lid = (np.abs(z - 1.548 + .10 * ay ** 2) < t) & (ay < .49)
-    m[back & (gate | foot | lid)] = SEAL
+    # Black tail lamp wells.
     m[F.tail_sd(x, y, z) < .003] = BLACK
     m[(F.sd_poly(x, z, F.RAIL) < .001) & (ay > .5)] = BLACK
     m[F.window_edges(x, y, z) < .001] = SEAL
@@ -188,6 +184,7 @@ def skin(x, y, z):
     m[F.backlight_edge(x, y, z) < .001] = SEAL
     m[F.wheelhouse(x, y, z) > -.007] = BLACK
     m[inner] = TRIM
+    m[inner & (x < -1.15) & (F.tailgate_region(x, y, z) < .05)] = PAINT
     return m
 
 
@@ -225,12 +222,16 @@ def fixed_glass(x, y, z):
     g = F.windows(x, y, z) - .003
     for outline, sign in F.DOORS.values():
         g = np.maximum(g, F.GAP - F.door_region(x, y, z, outline, sign))
-    return g
+    return np.maximum(g, F.LID_GAP - F.tailgate_region(x, y, z))
 
 
 glass_mat = lambda x, y, z: np.full(x.shape, GLASS)
 if want('glass'):
     patch('Glass', .0075, fixed_glass, (-1.50, -.72, .98), (1.55, .72, 1.60), glass_mat)
+if want('lids'):
+    polygonise('Tailgate', F.lid('Tailgate'), (-1.56, -.64, .42), (-1.18, .64, 1.60), skin)
+    patch('Tailgate glass', .0075, lambda x, y, z: np.maximum(F.windows(x, y, z) - .003, F.tailgate_region(x, y, z) + F.LID_GAP),
+          (-1.56, -.64, .98), (-1.18, .64, 1.60), glass_mat)
 for name, (ol, sign) in F.DOORS.items():
     if not want(name[-2:]):
         continue
@@ -280,6 +281,7 @@ def bump(y, z, fn, d):
 
 
 anchors = {
+    'tailgate_hinge': behind(0, 1.546),
     'handle_front': side(.593, .944), 'handle_rear': side(.232, .876), 'lock': side(.546, .876),
     'hinge_front': side(1.462, .72), 'marker': side(.386, 1.434),
     'mirror': side(1.250, 1.085), 'badge': ahead(0, .803), 'plate_front': bump(0, .458, F.bumper_front, 1), 'plate_rear': behind(0, .676),

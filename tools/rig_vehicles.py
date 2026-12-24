@@ -164,11 +164,13 @@ VEHICLES = {
         sure=['Photographs show red over dark amber over clear in the tail lamp; the model paints the middle band red, but it lights amber.'],
         guess=['No separate front sidelamp is modelled, so the position lamp is a small bulb inside the headlamp.', 'No plate lamp is modelled.']),
     'bullet': bike(
+        gaiter_rides=True,
         tech='filament', kelvin=2900,
         lamps=round_bulb_lamp() + both('Position_{s}', 'Pilot lamp {s}', 'pilot') + both('Indicator_F{s}', 'Front indicator lens {s}', 'indicator')
         + both('Indicator_R{s}', 'Indicator lens {s}', 'indicator') + tail('Tail lamp') + [lamp('Dial', 'Speedometer', kind='dialface')],
         sure=['The two small pilot lamps above the headlamp have amber glasses on this model.'], guess=['No separate plate lamp is modelled.']),
     'classic': bike(
+        brushes='Casquette|Rear_loop',
         tech='filament', kelvin=3100,
         fixed=['Brake_pedal'],
         lamps=round_bulb_lamp() + both('Position_{s}', 'Pilot lamp {s}', 'position') + both('Indicator_F{s}', 'Front indicator lens {s}', 'indicator')
@@ -176,6 +178,7 @@ VEHICLES = {
         + [lamp('Dial', 'Speedometer', 'Ammeter', kind='dialface')],
         sure=['Clear pilot lamps beside the headlamp.'], guess=['No separate plate lamp is modelled.']),
     'himalayan': bike(
+        shock_cut=.455, shock_ends=(.030, .020),
         tech='led', kelvin=6000,
         lamps=simple('HeadLow', 'Headlamp cells', 'low', z=(.99, 2)) + simple('HeadHigh', 'Headlamp cells', 'high', z=(0, .99))
         + simple('Position', 'Headlamp bars', 'drl', z=(.984, .996)) + both('Indicator_F{s}', 'Indicator bulb {s}', 'indicator')
@@ -184,6 +187,7 @@ VEHICLES = {
         sure=['All lamps are LED; the tail and brake lamps are the red strips inside the rear indicators.'],
         guess=['Which reflectors carry low and high beam (upper three and lower three here), and the thin bar as position lamp.']),
     'hunter': bike(
+        brushes='Cross_stay|Seat_tube|Engine_case|Air_box|Inner_mudguard',
         tech='led', kelvin=6000, tech_of={'indicator': 'filament'},
         fixed=['Gear_pedal'],
         lamps=simple('HeadLow', 'Headlamp cells', 'low', z=(.8405, 2)) + simple('HeadHigh', 'Headlamp cells', 'high', z=(0, .8155))
@@ -194,6 +198,7 @@ VEHICLES = {
         sure=['The maker’s pictures show the LED headlamp of the later bikes and orange-glass bulb indicators.'],
         guess=['LED tail lamp; earlier Hunters had a halogen headlamp.', 'Which cells carry low and high beam, and the middle bar as position lamp.']),
     'x440': bike(
+        brushes='Silencer|Peg_hanger|Pillion_peg_joint',
         tech='led', kelvin=6000,
         fixed=['Gear_pedal', 'Brake_pedal'],
         lamps=simple('HeadLow', 'Headlamp cells', 'low', z=(0, .89)) + simple('HeadHigh', 'Headlamp cells', 'high', z=(.89, 2))
@@ -204,6 +209,7 @@ VEHICLES = {
         sure=['The maker lists an all-LED headlamp with several projectors and a signature daytime lamp, LED indicators and LED tail lamp.'],
         guess=['Three lower projectors as low beam and the two upper ones as high beam.', 'No plate lamp is modelled.']),
     'hness': bike(
+        arm_also='Inner mudguard', brushes='Rear_stay|Saree_guard_step',
         tech='led', kelvin=5800,
         lamps=simple('HeadLow', 'Headlamp cells', 'low', z=(.92, 2)) + simple('HeadHigh', 'Headlamp cells', 'high', z=(0, .92))
         + pair(lens('Indicator_F{s}', 'Front indicator lens {s}'),
@@ -218,6 +224,7 @@ VEHICLES = {
         sure=['The maker’s brochure shows a white LED headlamp and the front indicators glowing as amber rings.'],
         guess=['Upper cells as low beam and lower cells as high beam.', 'The number-plate lamp sits under the hood.']),
     'scrambler': bike(
+        shock_cut=.527, brushes='Inner_mudguard',
         tech='led', kelvin=6000,
         fixed=['Gear_pedal'],
         lamps=simple('HeadLow', 'Headlamp cells', 'low', z=(.9, 2)) + simple('HeadHigh', 'Headlamp cells', 'high', z=(0, .9))
@@ -227,6 +234,7 @@ VEHICLES = {
            lamp('Dial_Marks', 'Dial marks', 'Dial needle', *[f'Dial number {i}' for i in range(11)], kind='dial')],
         sure=['All lamps are LED.'], guess=['Upper cells as low beam and lower cells as high beam.', 'No plate lamp is modelled.']),
     'yezdi': bike(
+        shock_cut=.457,
         tech='led', kelvin=6000, lock=22,
         fixed=['Gear_pedal'],
         lamps=simple('HeadLow', 'Projector lens', 'low') + simple('HeadHigh', 'Headlamp mirrors', 'high')
@@ -238,6 +246,8 @@ VEHICLES = {
         sure=['The maker lists twin LED headlamps and twin LED tail lamps.'],
         guess=['The small projector as low beam and the large round lamp as high beam.', 'No separate position lamp or plate lamp is known or modelled.']),
     'ronin': bike(
+        brushes='Silencer_hanger',
+        shock_cut=.607,
         tech='led', kelvin=6000, lock=22,
         fixed=['Gear_pedal'],
         lamps=simple('HeadLow', 'Headlamp mirrors', 'low', z=(.852, 2)) + simple('HeadHigh', 'Headlamp mirrors', 'high', z=(0, .852))

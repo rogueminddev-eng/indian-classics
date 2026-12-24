@@ -10,9 +10,11 @@ root = Path(__file__).resolve().parent.parent
 vid = sys.argv[1]
 out = Path(sys.argv[2]) if len(sys.argv) > 2 else root / 'out/rig'
 site = root / 'site'
+files_dir = root / 'out/files'                 # tools/downloads.sh sends these to the downloads branch
+files_dir.mkdir(parents=True, exist_ok=True)
 entry = re.search(rf"^  {vid}: \{{.*?full: '([^']+)'", (site / 'vehicles.js').read_text(), re.S | re.M)
 label = entry[1].replace('’', '').replace(' ', '-')
-old = site / f'files/{vid}-fbx.zip'
+old = files_dir / f'{vid}-fbx.zip'
 if old.exists():                                # keep the name people already have
     label = next(Path(n).stem for n in zipfile.ZipFile(old).namelist() if n.endswith('.fbx'))
 facts = json.loads((out / f'{vid}-rig.json').read_text())['facts']
@@ -30,8 +32,8 @@ for f in [*out.glob(f'{vid}*.glb'), out / f'{vid}.fbx']:
     assert not leak, f'{f.name} names a folder on this computer: {leak[0][:80]}'
 shutil.copy(out / f'{vid}.glb', site / f'{vid}.glb')
 for kind, files in {'fbx': [('.fbx', '.fbx')], 'blend': [('.blend', '.blend')], 'light': [('-light.glb', '-light.glb'), ('-collision.glb', '-collision.glb')]}.items():
-    with zipfile.ZipFile(site / f'files/{vid}-{kind}.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    with zipfile.ZipFile(files_dir / f'{vid}-{kind}.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for src, name in files:
             z.write(out / f'{vid}{src}', label + name)
         z.writestr('USING.txt', text)
-print(vid, *(f'{f.name} {f.stat().st_size}' for f in [site / f'{vid}.glb', *sorted(site.glob(f'files/{vid}-*.zip'))]))
+print(vid, *(f'{f.name} {f.stat().st_size}' for f in [site / f'{vid}.glb', *sorted(files_dir.glob(f'{vid}-*.zip'))]))

@@ -20,7 +20,7 @@ AXLES = (AXLE_X, -AXLE_X)
 AXLE_Z = (.256, .256)            # loaded radii, front and rear
 TRACK_Y = (.6025, .600)
 ARCHES = ((.917, .292, .290), (-.888, .310, .275))   # wheel arch: centre x, radius, centre z
-WHEELHOUSE = 0.47
+WHEELHOUSE = (.385, 0.47)   # inner walls, front and rear: the front ones leave room to steer
 SHELL = 0.02
 GAP = 0.004
 EDGE = 0.005
@@ -140,9 +140,9 @@ def lower_outer(x, y, z):
     k = (.040 * sstep(.9, 1.3, x) + .030 * sstep(-.9, -1.2, x) + .035) * (1 - high) + .045 * high
     f = smax(side, end, k)
     f = smax(f, floor_z(x) - z, .025)
-    for ax, ar, az in ARCHES:
+    for (ax, ar, az), wall in zip(ARCHES, WHEELHOUSE):
         arch = ar - np.sqrt((x - ax) ** 2 + (z - az) ** 2)
-        arch = smin(arch, ay - WHEELHOUSE, .02)
+        arch = smin(arch, ay - wall, .02)
         f = smax(f, arch, .010)
     return f
 
@@ -152,9 +152,9 @@ floor_z = curve([1.70, 1.50, 1.20, .60, -.55, -1.15, -1.45, -1.55], [.300, .300,
 
 def wheelhouse(x, y, z):
     c = -np.inf
-    for ax, ar, az in ARCHES:
+    for (ax, ar, az), wall in zip(ARCHES, WHEELHOUSE):
         arch = ar - np.sqrt((x - ax) ** 2 + (z - az) ** 2)
-        c = np.maximum(c, smin(arch, np.abs(y) - WHEELHOUSE, .02))
+        c = np.maximum(c, smin(arch, np.abs(y) - wall, .02))
     return c
 
 
@@ -337,6 +337,17 @@ DOORS = {"Door FL": (FRONT_DOOR, 1), "Door FR": (FRONT_DOOR, -1),
          "Door RL": (REAR_DOOR, 1), "Door RR": (REAR_DOOR, -1)}
 
 
+def tailgate_region(x, y, z):
+    """The tailgate, hinged under the roof's rear edge."""
+    ay = np.abs(y)
+    r = np.maximum(ay - gate_y(z), np.maximum(GATE_Z0 - z, z - 1.548 + .10 * ay ** 2))
+    return np.maximum(r, x + 1.22)
+
+
+LIDS = {'Tailgate': tailgate_region}
+LID_GAP = .003
+
+
 def shell(x, y, z):
     f = solid(x, y, z)
     s = np.maximum(f, -f - SHELL)
@@ -347,7 +358,13 @@ def body(x, y, z):
     s = shell(x, y, z)
     for outline, sign in DOORS.values():
         s = smax(s, GAP - door_region(x, y, z, outline, sign), EDGE)
+    for region in LIDS.values():
+        s = smax(s, LID_GAP - region(x, y, z), .004)
     return s
+
+
+def lid(name):
+    return lambda x, y, z: smax(shell(x, y, z), LIDS[name](x, y, z) + LID_GAP, .004)
 
 
 def door(name):

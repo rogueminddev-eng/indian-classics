@@ -29,6 +29,9 @@ const server = http.createServer((req, res) => {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
   await page.route('https://fonts.googleapis.com/**', r => r.fulfill({body: '', contentType: 'text/css'}))
   await page.route('https://fonts.gstatic.com/**', r => r.abort())
+  // The big archives live on the downloads branch; tests use the copies in out/files.
+  const archives = c => c.route('https://raw.githubusercontent.com/**', r => r.fulfill({path: path.join(root, 'out/files', path.basename(new URL(r.request().url()).pathname)), headers: {'access-control-allow-origin': '*'}}))
+  await archives(page)
   const btn = (name, exact = true) => page.getByRole('button', {name, exact})
   const tab = name => page.getByRole('tab', {name, exact: true})
   const shot = n => page.screenshot({path: path.join(out, n + '.png')})
@@ -76,6 +79,7 @@ const server = http.createServer((req, res) => {
     const {devices} = require('playwright')
     for (const name of (process.argv[4] || 'Pixel 7,iPhone 14').split(',')) {
       const ctx = await browser.newContext({...devices[name], deviceScaleFactor: 1}), p = await ctx.newPage(), bad = []
+      await archives(p)
       p.on('pageerror', e => bad.push(String(e)))
       await p.goto(base)
       const up = id => p.waitForFunction(i => document.querySelector('#fallback:not([hidden])') || (document.body.classList.contains('ready') && !document.body.classList.contains('swap') && document.querySelector('[aria-selected=true]').dataset.car === i), id, {timeout: 60000})
@@ -86,7 +90,9 @@ const server = http.createServer((req, res) => {
           console.log(name, id, 'coarse:', await p.evaluate(() => matchMedia('(pointer: coarse)').matches), 'fallback:', await p.isVisible('#fallback'), await p.textContent('#why'))
         }
       }
-      for (const s of ['#doors', '#night', '#spin', '[data-view=side]', '#zoom-in', '#reset', '[data-lamp=left]', '[data-lamp=hazard]', '[data-lamp=right]', '[data-lamp=brake]', '[data-lamp=high]']) await p.tap(s)
+      await p.tap('#kinds [data-kind=car]'); await p.waitForSelector('#tab-padmini'); await p.tap('#tab-padmini'); await up('padmini'); await p.tap('#lids'); await p.waitForTimeout(1500); await p.screenshot({path: path.join(out, name.replace(' ', '-') + '-lids.png')})
+      console.log(name, 'lids open:', await p.getAttribute('#lids', 'aria-pressed')); await p.tap('#lids'); await p.tap('#kinds [data-kind=bike]'); await p.waitForSelector('#tab-ronin'); await p.tap('#tab-ronin'); await up('ronin')
+      for (const s of ['#doors', '#night', '#spin', '[data-view=side]', '#zoom-in', '#reset', '#lids', '[data-lamp=left]', '[data-lamp=hazard]', '[data-lamp=right]', '[data-lamp=brake]', '[data-lamp=high]']) await p.tap(s)
       await p.tap('#paints button:nth-child(3)'); await p.waitForTimeout(1500)
       await p.screenshot({path: path.join(out, name.replace(' ', '-') + '.png')})
       await p.tap('#open-get'); await p.waitForTimeout(300)

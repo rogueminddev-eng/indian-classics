@@ -20,6 +20,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cabin  # noqa: E402
+import lids  # noqa: E402
 
 args = sys.argv[sys.argv.index(__file__) + 1:] if __file__ in sys.argv else sys.argv[1:]
 parts, out = Path(args[0]), Path(args[1])
@@ -193,7 +194,7 @@ def load_part(name, parent=None, sharp=38, swap={}):
         mod = ob.modifiers.new('Decimate', 'DECIMATE')
         kept = int(protect[f].any(1).sum())
         # The budget applies to the open panels only; the protected bands stay as they are.
-        mod.ratio = min(1, (kept + (len(f) - kept) * ratio * (4 if name.endswith('lass') else 1.6 if name.startswith('Door') else 1)) / len(f))
+        mod.ratio = min(1, (kept + (len(f) - kept) * ratio * (4 if name.endswith('lass') else 1.6 if name.startswith(('Door', 'Bonnet', 'Tailgate', 'Boot')) else 1)) / len(f))
         print('PART', name, 'faces', len(f), 'kept', kept, 'ratio', round(mod.ratio, 3))
         mod.vertex_group = group.name
         mod.vertex_group_factor = 1.0
@@ -507,6 +508,8 @@ def rounded_rect(hy, z0, z1, r, step=.006):
 # Panels from the field.
 load_part('Body')
 load_part('Glass', sharp=60)
+x, y, z = anchors['tailgate_hinge'][:3]
+tailgate = lids.hang(globals(), 'Tailgate', (x - .002, 0, z), 80, ['Tailgate', 'Tailgate glass'])
 load_part('Bumper front')
 load_part('Bumper rear')
 hinges = {}
@@ -679,15 +682,15 @@ for nm, sy in (('Door FL', 1), ('Door FR', -1)):
 for q, (w, bl) in enumerate(zip(anchors['wiper'], anchors['blade'])):
     n = Vector(w[3:6])
     a = Vector(w[:3]) + n * .018
-    c = Vector(bl[1][:3]).lerp(Vector(bl[2][:3]), .3) + n * .024
+    c = Vector(bl[1][:3]).lerp(Vector(bl[2][:3]), .3) + n * .029
     mesh_object(f'Wiper pivot {q}', lathe([(.017, -.018), (.017, .010), (.013, .018), (0, .020)], 28, axis_frame(a, n)), 'black')
     mesh_object(f'Wiper arm {q}', bar(a, c, .013, .008, .003, n), 'black')
-    pts = smooth_path([Vector(p[:3]) + Vector(p[3:6]) * .012 for p in bl], 6)
+    pts = smooth_path([Vector(p[:3]) + Vector(p[3:6]) * .017 for p in bl], 6)
     mesh_object(f'Wiper blade {q}', sweep(pts, superellipse(.0048, .0085, 3, 12), n, scale=end_taper(pts, .02)), 'tyre')
 mesh_object('Washer jet', rbox((.020, .022, .014), .006, Matrix.Translation(Vector(anchors['wiper'][1][:3]) + Vector((.012, .095, -.012)))), 'black')
 
 # Underneath: floor pan, axles, springs, exhaust and tank.
-mesh_object('Floor pan', rbox((2.60, .92, .05), .02, Matrix.Translation((-.02, 0, .375))), 'under')
+mesh_object('Floor pan', merged(rbox((1.90, .92, .05), .02, Matrix.Translation((-.37, 0, .375))), rbox((.74, .74, .05), .02, Matrix.Translation((.91, 0, .375)))), 'under')
 mesh_object('Engine tray', rbox((.55, .42, .12), .03, Matrix.Translation((.42, 0, .30))), 'under')
 mesh_object('Fuel tank', rbox((.50, .40, .11), .04, Matrix.Translation((-.36, .22, .31))), 'under')
 mesh_object('Rear axle', lathe([(.030, -.52), (.030, -.10), (.075, -.05), (.075, .05), (.030, .10), (.030, .52)], 24, axis_frame(Vector((-AXLE_X, 0, .256)), (0, 1, 0))), 'under')
@@ -698,7 +701,8 @@ for sy in (1, -1):
 mesh_object('Exhaust', lathe([(.016, 0), (.019, 0), (.019, .50), (.016, .50)], 24, axis_frame(Vector((-1.50, -.30, .295)), (1, 0, 0))), 'under')
 
 # Cabin: seats over the front axle, a middle bench, dashboard and a right-hand-drive wheel.
-mesh_object('Floor', rbox((2.55, .98, .02), .008, Matrix.Translation((-.02, 0, .425))), 'floor')
+# Narrow between the front wheels, so that they have room to steer.
+mesh_object('Floor', merged(rbox((1.875, .98, .02), .008, Matrix.Translation((-.3575, 0, .425))), rbox((.70, .74, .02), .008, Matrix.Translation((.905, 0, .425)))), 'floor')
 mesh_object('Bulkhead', rbox((.03, 1.16, .55), .01, Matrix.Translation((1.36, 0, .70))), 'floor')
 mesh_object('Engine cover', rbox((.62, .98, .24), .04, Matrix.Translation((.50, 0, .54))), 'floor')
 for nm, cy in (('Seat L', .33), ('Seat R', -.33)):
@@ -767,6 +771,9 @@ cabin.fit(globals(), steer, .435, 1.255, 1.345, .98, .55, -.33, lever=((.96, 0, 
           posts=[((.335, cy, 1.24), (.306, cy, 1.385)) for cy in (.33, -.33)])
 
 bpy.context.view_layer.update()
+# The tailgate carries its bar, badges, plate and seal. The Omni has no bonnet: its engine is under the front seats.
+lids.ride(tailgate, 'Rear window seal*', 'Plate rear*', 'Tailgate bar*', 'Tailgate lock', 'Badge maruti*', 'Badge omni*', 'Badge Maruti*', 'Badge Omni*')
+bpy.context.view_layer.update()
 # Clearance checks with BlenderCLI's assembly tools.
 report = {}
 try:
@@ -787,6 +794,7 @@ try:
             report[name]['contacts'] = r.get('contacts', [])[:4]
 except Exception as exc:  # report and continue: the asset is still useful
     report['error'] = repr(exc)
+report.update(lids.check(globals(), [tailgate]))
 print('CLEARANCE', json.dumps(report))
 (out / 'clearance.json').write_text(json.dumps(report, indent=1))
 

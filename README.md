@@ -21,11 +21,11 @@ A 3D showroom of famous Indian cars and motorcycles, modelled in code with [Blen
 | Yezdi Adventure | 2.17 m | not stated by the maker; its 1.465 m wheelbase matches |
 | TVS Ronin | 2.06 m | 2.040 m |
 
-Walk around each one, change its paint, open the doors or steer the bike, switch on the headlamps, indicators and brake lights, and download it. More cars and bikes are being added.
+Walk around each one, change its paint, open the doors and bonnet, steer the bike or press down on its suspension, switch on the headlamps, indicators and brake lights, and download it. More cars and bikes are being added.
 
 ## Downloads
 
-Press **Download** on the site for GLB, FBX, Blender, OBJ, STL or the light **Game** version. In all but OBJ and STL the lamps can be switched on, the parts move and there are ready animation clips. [How to use them](docs/USING.md) lists every name, with examples for three.js, Blender, Godot, Unity and Unreal. The FBX, Blender and Game files are also in [`site/files`](site/files), and the web models are `site/*.glb`. The Blender files were saved by Blender 5.4; use GLB in older versions. The STL is made of many shells and needs repair before 3D printing.
+Press **Download** on the site for GLB, FBX, Blender, OBJ, STL or the light **Game** version. In all but OBJ and STL the lamps can be switched on, the parts move and there are ready animation clips. [How to use them](docs/USING.md) lists every name, with examples for three.js, Blender, Godot, Unity and Unreal. The FBX, Blender and Game files are on the [`downloads` branch](https://github.com/rogueminddev-eng/indian-classics/tree/downloads), because together they are larger than the website may be, and the web models are `site/*.glb`. The Blender files were saved by Blender 5.4; use GLB in older versions. The STL is made of many shells and needs repair before 3D printing.
 
 ## What is where
 
@@ -48,11 +48,11 @@ BLENDER=/path/to/blender tools/rig.sh nano path/to/nano.blend
 python3 tools/rig-publish.py nano
 ```
 
-The first command writes the rigged `.blend`, `.fbx`, web, light and collision files and a report to `out/rig/`. The second puts them on the site. It takes one to three minutes.
+The first command writes the rigged `.blend`, `.fbx`, web, light and collision files and a report to `out/rig/`. The second puts the web model on the site and the ZIP files in `out/files`; `tools/downloads.sh` sends those to the `downloads` branch. It takes one to three minutes.
 
 What each vehicle has, such as which part is which lamp and whether it is a bulb or LEDs, is in `tools/rig_vehicles.py`. Notes there say what is known and what was inferred. Everything else is measured. Before a part is allowed to move it is swept through its travel, and it stays fixed if it would touch another part; `out/rig/<id>-rig.json` lists every result.
 
-What does not move: bonnets, boots and tailgates are part of one body shell; bike suspension and some side stands, pedals and levers would touch other parts or stretch a spring; the chain does not run with the wheel. Car front wheels only steer 10° to 18°, because the inner wheel arches are close to the tyres.
+What does not move: some side stands, pedals and levers would touch other parts or stretch a spring. The Nano’s rear window panel is fixed, as on the real car, and the Omni has no bonnet. Where a bike’s rear arm passes close to a bracket or inner mudguard, its suspension moves 30 mm and may brush it. Engines under car bonnets are simple shapes.
 
 ## Limits
 

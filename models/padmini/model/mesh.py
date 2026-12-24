@@ -163,26 +163,19 @@ def skin(x, y, z):
     # The roof panel above the drip rails takes its own colour (a taxi's yellow top).
     roof = (z > 1.3) & (ends_w > .022) & (x < .6) & (x > -1.15) & ((g[2] > .64) | ((z > 1.335) & (np.abs(g[0]) > .3) & (np.abs(y) < .57)))
     m[roof] = ROOF
-    # Shut lines of the bonnet and boot lid, which run along the valleys beside the wings.
-    ay, t = np.abs(y), .0045
-    BS = F.seam_y(F.design_x(x))
-    xr = .952 - .22 * np.minimum(ay / .51, 1.2) ** 2.5     # the bonnet's rear edge curves round the foot of the screen
-    bonnet = ((np.abs(ay - BS) < t) & (x > xr) & (z > .84) & (g[2] > .4)) | \
-             ((np.abs(x - xr) < t * 1.2) & (ay < BS) & (z > .9)) | \
-             ((np.abs(z - .795) < t) & (ay < BS) & (x > 1.68) & (g[0] > .3))
-    boot = ((np.abs(ay - BS) < t) & (x < -1.27) & (z > .55) & ((g[2] > .3) | (g[0] < -.3))) | \
-           ((np.abs(x + 1.27) < t) & (ay < BS) & (z > .9)) | \
-           ((np.abs(z - .545) < t) & (ay < BS) & (F.design_x(x) < -1.95) & (g[0] < -.4))
+    ay = np.abs(y)
     # Fuel filler flap on the left rear wing.
     flap = (y > .5) & (np.abs(F.rbox2(x + 1.655, z - .688, .078, .078, .03)) < .0022)
     # The joint between the front panel and each front wing, down from the end of the chrome strip.
     joint = (np.abs(x - 1.662 - .055 * (z - .4)) < .0028) & (z < F.crease(1.7) - .008) & (ay > .45) & (np.abs(g[1]) > .5)
-    m[bonnet | boot | flap | joint] = SEAL
+    m[flap | joint] = SEAL
     m[np.abs(np.minimum(side_w + .0015, ends_w)) < .009] = SEAL
     recess = (x > F.NOSE_X - .07) & (F.grille_sd(y, z) < .006)
     m[recess] = BLACK
     m[F.wheelhouse(x, y, z) > -.009] = BLACK
     m[inner] = TRIM
+    # The engine bay and the boot are painted like the body.
+    m[inner & ((x > .87) | (x < -1.20))] = PAINT
     return m
 
 
@@ -192,6 +185,8 @@ def const(value):
 
 box_lo, box_hi = (-2.14, -.8, .24), (1.86, .8, 1.5)
 polygonise('Body', F.body, box_lo, box_hi, skin)
+polygonise('Bonnet', F.lid('Bonnet'), (.68, -.62, .72), (1.86, .62, 1.06), skin)
+polygonise('Boot', F.lid('Boot'), (-2.12, -.62, .50), (-1.20, .62, 1.06), skin)
 def fixed_glass(x, y, z):
     g = F.windows(x, y, z) + .004
     for outline, sign in F.DOORS.values():
@@ -241,6 +236,8 @@ anchors = {
     'indicator': F.surface(S, (2.4, .535, .584), (-1, 0, 0), length=1.0, steps=200),
     'wiper': [F.surface(S, (1.2, y, 1.04), (-1, 0, 0), length=1.0, steps=200) for y in (.03, .42, -.44, -.05)],
     'plate_rear': F.surface(S, (-2.6, 0, .72), (1, 0, 0), length=1.0),
+    'bonnet_hinge': F.surface(S, (.952, 0, 1.3), (0, 0, -1)),
+    'boot_hinge': F.surface(S, (-1.27, 0, 1.4), (0, 0, -1)),
     'boot_top': F.surface(S, (-1.9, 0, 1.4), (0, 0, -1)),
     'bonnet_front': F.surface(S, (1.75, 0, 1.4), (0, 0, -1)),
     'repeater': F.surface(S, (1.607, 1.1, .752), (0, -1, 0)),

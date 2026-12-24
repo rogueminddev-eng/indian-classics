@@ -20,6 +20,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cabin  # noqa: E402
+import lids  # noqa: E402
 
 args = sys.argv[sys.argv.index(__file__) + 1:] if __file__ in sys.argv else sys.argv[1:]
 parts, out = Path(args[0]), Path(args[1])
@@ -183,7 +184,7 @@ def load_part(name, parent=None, sharp=38):
         if free:
             group.add(free, 1.0, 'REPLACE')
         mod = ob.modifiers.new('Decimate', 'DECIMATE')
-        mod.ratio = min(1, ratio * (2.4 if name.startswith('Door') else 1))
+        mod.ratio = min(1, ratio * (2.4 if name.startswith(('Door', 'Bonnet', 'Tailgate', 'Boot')) else 1))
         mod.vertex_group = group.name
         mod.vertex_group_factor = 1.0
         mod.use_symmetry = bool(abs(cen[:, 1].mean()) < .1)
@@ -467,6 +468,10 @@ def axis_frame(origin, direction, up=(0, 0, 1)):
 # Panels from the field.
 body = load_part('Body')
 load_part('Glass', sharp=60)
+x, y, z = anchors['bonnet_hinge'][:3]
+bonnet = lids.hang(globals(), 'Bonnet', (x, 0, z + .002), -50, ['Bonnet'])
+x, y, z = anchors['boot_hinge'][:3]
+boot = lids.hang(globals(), 'Boot', (x, 0, z + .002), 60, ['Boot'])
 # Bumper bars: one heavy chrome blade swept along the plan line that mesh.py traced
 # from the field (bowed across the end, round the corners, back along the sides),
 # with a slightly bulging face and rounded ends.
@@ -742,7 +747,7 @@ for sy, s in ((1, 'L'), (-1, 'R')):
     text_object('Mudflap lettering ' + s, 'AMBASSADOR', .022, axis_frame(flap @ Vector((-.0034, 0, -.07)), (-1, 0, -.09)), 'marks', depth=.0004)
 
 # Name on the bonnet's leading edge and on the boot; T-handle under the number plate.
-skin_ = cabin.tree('Body')
+skin_ = cabin.tree('Body', 'Bonnet', 'Boot')
 
 
 def on_skin(y, z, sign):
@@ -762,6 +767,12 @@ mesh_object('Boot handle', merged(lathe([(.020, -.004), (.020, .003), (.013, .00
 
 bpy.context.view_layer.update()
 
+# What is fixed to the bonnet and boot lid opens with them; an engine bay and carpet lie under them.
+lids.ride(bonnet, 'Bonnet spear', 'Bonnet lettering*')
+lids.ride(boot, 'Plate rear*', 'Plate lamp*', 'Boot badge*', 'Boot handle')
+lids.engine(globals(), bonnet, .93, 1.72, .32, .42, kind='inline', size=(.56, .30, .44))
+lids.boot_floor(globals(), -1.22, -2.05, .50, .50)
+bpy.context.view_layer.update()
 # Clearance checks with BlenderCLI's assembly tools.
 report = {}
 try:
@@ -779,6 +790,7 @@ try:
             report[name]['contacts'] = r.get('contacts', [])[:4]
 except Exception as exc:  # report and continue: the asset is still useful
     report['error'] = repr(exc)
+report.update(lids.check(globals(), [bonnet, boot]))
 print('CLEARANCE', json.dumps(report))
 (out / 'clearance.json').write_text(json.dumps(report, indent=1))
 

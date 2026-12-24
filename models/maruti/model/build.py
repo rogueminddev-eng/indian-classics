@@ -20,6 +20,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cabin  # noqa: E402
+import lids  # noqa: E402
 
 args = sys.argv[sys.argv.index(__file__) + 1:] if __file__ in sys.argv else sys.argv[1:]
 parts, out = Path(args[0]), Path(args[1])
@@ -188,7 +189,7 @@ def load_part(name, parent=None, sharp=38):
         if free:
             group.add(free, 1.0, 'REPLACE')
         mod = ob.modifiers.new('Decimate', 'DECIMATE')
-        mod.ratio = min(1, ratio * (2.4 if name.startswith('Door') else 1))
+        mod.ratio = min(1, ratio * (2.4 if name.startswith(('Door', 'Bonnet', 'Tailgate', 'Boot')) else 1))
         mod.vertex_group = group.name
         mod.vertex_group_factor = 1.0
         mod.use_symmetry = bool(abs(cen[:, 1].mean()) < .1)
@@ -540,6 +541,10 @@ def mirror_rows(rows):
 # Panels from the field.
 body = load_part('Body')
 load_part('Glass', sharp=60)
+x, y, z = anchors['bonnet_hinge']
+bonnet = lids.hang(globals(), 'Bonnet', (x, 0, z + .002), -52, ['Bonnet'])
+x, y, z = anchors['tailgate_hinge']
+tailgate = lids.hang(globals(), 'Tailgate', (x, 0, z + .002), 68, ['Tailgate', 'Tailgate glass'])
 
 # Bumpers: black plastic mouldings lofted over the rows that mesh.py traced, with a rounded
 # upper ledge, a groove and slanted ends that follow the wheel arches.
@@ -831,7 +836,11 @@ for key, nm in (('screen', 'Windscreen seal'), ('backlight', 'Rear window seal')
     mesh_object(nm, sweep([Vector(a[:3]) + n * .0005 for a, n in zip(q, ups)], superellipse(1, .0036, 2.6, 14), ups, closed=True, scale=[(a[6], 1) for a in q]), 'seal', sharp=70)
     mesh_object(nm + ' inner', sweep([Vector(a[7:10]) for a in q], superellipse(1, .0050, 2.6, 12), ups, closed=True, scale=[(a[10], 1) for a in q]), 'seal', sharp=70)
 
-bpy.context.view_layer.update()
+# The bonnet and tailgate carry what is fixed to them. An engine bay and a boot floor lie under them.
+lids.ride(bonnet, 'Bonnet emblem*')
+lids.ride(tailgate, 'Rear window seal*', 'Plate rear*', 'Plate lamp*', 'Rear wiper*', 'Tailgate handle', 'Tailgate lock', 'Badge Maruti', 'Badge 800')
+lids.engine(globals(), bonnet, .80, 1.46, .26, .575, size=(.34, .42, .36))
+lids.boot_floor(globals(), -1.14, -1.50, .46, .50)
 bpy.context.view_layer.update()
 # Clearance checks with BlenderCLI's assembly tools.
 report = {}
@@ -850,6 +859,7 @@ try:
             report[name]['contacts'] = r.get('contacts', [])[:4]
 except Exception as exc:  # report and continue: the asset is still useful
     report['error'] = repr(exc)
+report.update(lids.check(globals(), [bonnet, tailgate]))
 print('CLEARANCE', json.dumps(report))
 (out / 'clearance.json').write_text(json.dumps(report, indent=1))
 

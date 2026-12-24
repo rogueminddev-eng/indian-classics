@@ -137,17 +137,6 @@ def sheet(name, region, lo, hi):
     print(f'{name}: {len(v)} verts {len(f)} tris {time.time() - t:.1f}s', flush=True)
 
 
-TAILGATE_X = F.PchipInterpolator([.78, .871, .97, 1.115, 1.249, 1.356, 1.385], [-1.504, -1.480, -1.430, -1.337, -1.235, -1.120, -1.065])
-
-
-def bonnet_rear(y):
-    return .862 - .10 * y * y
-
-
-def bonnet_side(x):
-    return np.interp(x, [.80, .84, 1.01, 1.24, 1.43, 1.546], [.575, .583, .605, .615, .612, .586])
-
-
 def skin(x, y, z):
     m = np.full(x.shape, PAINT)
     inner = F.solid(x, y, z) < -F.SHELL * .5
@@ -171,23 +160,14 @@ def skin(x, y, z):
     m[(quarter < .018) & (quarter >= -.008)] = SEAL
     m[(ends_w < .024) & (ends_w >= -.008)] = SEAL
     t = .0042
-    # Bonnet: shut lines along the wing tops, across the front above the lamps and at the cowl.
-    br = bonnet_rear(y)
-    bs = bonnet_side(x)
-    bon = ((np.abs(ay - bs) < t) & (x > bonnet_rear(.58)) & (z > .69) & (g[2] > .25)) | \
-          ((np.abs(x - br) < t) & (ay < .578) & (z > .85))
+    br = F.bonnet_rear(y)
     # Black cowl panel between the bonnet and the windscreen rubber.
     cowl = (x < br) & (x > .55) & (ay < .6) & (z > .88) & (z < .99) & (g[2] > .3) & (ends_w > .01)
     # Body-coloured cowl with two groups of black vent slits along its front edge.
     vent = cowl & (x > br - .062) & (x < br - .03) & (ay > .07) & (ay < .46) & (np.mod(ay * 55, 1) < .5)
     m[vent] = BLACK
-    # Tailgate: hinge line on the roof, sides down the C-pillars, bottom over the bumper.
-    # Its side shut lines run down the C-pillars to the outer ends of the lamps.
-    tx = TAILGATE_X(np.clip(z, .78, 1.385))
-    thin = np.maximum(np.sqrt(np.maximum(1 - g[0] ** 2, 0)), .2)
-    tg = ((np.abs(x - tx) < t * thin) & (ay > .42) & (z > .803) & (x < -1.065)) | ((np.abs(x + 1.065) < t) & (ay < .47) & (z > 1.36))
     flap = (y > .5) & (np.abs(F.rbox2(x + 1.322, z - .772, .058, .056, .014)) < .0022)
-    m[bon | tg | flap] = SEAL
+    m[flap] = SEAL
     pocket = ((x > 1.3) & ((F.headlamp_sd(y, z) < .004) | (F.grille_sd(y, z) < .008))) | \
              ((x < -1.42) & (F.tail_sd(y, z) < .004))
     m[pocket & (F.lower_outer(x, y, z) < -.002)] = BLACK
@@ -196,6 +176,8 @@ def skin(x, y, z):
     m[face] = BLACK
     m[F.wheelhouse(x, y, z) > -.009] = BLACK
     m[inner] = TRIM
+    # The engine bay, the boot opening and the inside of the lids are painted like the body.
+    m[inner & ((x > .80) | ((x < -1.10) & (F.tailgate_region(x, y, z) < .06)))] = PAINT
     return m
 
 
@@ -207,10 +189,13 @@ def fixed_glass(x, y, z):
     g = F.windows(x, y, z) + .004
     for outline, sign in F.DOORS.values():
         g = np.maximum(g, F.GAP - F.door_region(x, y, z, outline, sign))
-    return g
+    return np.maximum(g, F.LID_GAP - F.tailgate_region(x, y, z))
 
 
 sheet('Glass', fixed_glass, (-1.6, -.76, .86), (.9, .76, 1.44))
+sheet('Tailgate glass', lambda x, y, z: np.maximum(F.windows(x, y, z) + .004, F.tailgate_region(x, y, z) + F.LID_GAP), (-1.6, -.76, .86), (-.9, .76, 1.44))
+polygonise('Bonnet', F.lid('Bonnet'), (.76, -.66, .66), (1.70, .66, .98), skin)
+polygonise('Tailgate', F.lid('Tailgate'), (-1.62, -.74, .54), (-1.0, .74, 1.45), skin)
 for name, (outline, sign) in F.DOORS.items():
     xs = [p[0] for p in outline[0]]
     ylo, yhi = (.3, .78) if sign > 0 else (-.78, -.3)
@@ -270,6 +255,8 @@ def wrap_grid(centre, a0, a1, zs, keep, n=24, fn=O):
 
 
 anchors = {
+    'bonnet_hinge': F.surface(S, (F.bonnet_rear(0), 0, 1.3), (0, 0, -1)),
+    'tailgate_hinge': F.surface(S, (-1.065, 0, 1.6), (0, 0, -1)),
     'mirror': F.surface(S, (.52, 1.1, .955), (0, -1, 0)),
     'handle_front': F.surface(S, (-.052, 1.1, .803), (0, -1, 0)),
     'handle_rear': F.surface(S, (-.938, 1.1, .812), (0, -1, 0)),

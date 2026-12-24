@@ -54,6 +54,11 @@ This way of switching needs nothing special from the program that opens the file
 | `Axle_FL` … `Axle_RR`, or `Axle_F`, `Axle_R` | its own Z in GLB | Angle in radians = distance ÷ wheel radius, negative to roll forward |
 | `Steer_FL`, `Steer_FR` | its own Y in GLB | Cars. Carries the axle, so a wheel can steer and spin at once |
 | `Suspension_FL` … | moves along Y | Cars. Carries the steering and the axle |
+| `Bonnet_hinge`, `Boot_hinge`, `Tailgate_hinge` | its own Z in GLB | Cars, where they open. The angle is in the facts under `lids` |
+| `Suspension_F` | slides along the fork | Bikes. Carries the fork legs, mudguard and front wheel |
+| `Suspension_R` | its own Z in GLB | Bikes. The rear arm, with the wheel and chain |
+| `Shock_L`, `Shock_R` or `Shock`, with `…_lower` and `…_spring` | see the clip | Bikes. They follow the rear arm, so move them with the clip |
+| `Chain_upper`, `Chain_lower`, `Chain_front`, `Chain_rear` | see below | Bikes |
 | `Steering_wheel_pivot` | its own Y in GLB | Cars |
 | `Door_FL_hinge` … | its own Y in GLB | 62° out. The Omni's rear doors slide instead |
 | `Steering_pivot` | its own Y in GLB | Bikes. Carries the bars, lamp, fork and front wheel |
@@ -61,7 +66,9 @@ This way of switching needs nothing special from the program that opens the file
 | `Clutch_pedal_pivot`, `Brake_pedal_pivot`, `Accelerator_pedal_pivot` | see the clip | Cars |
 | `Side_stand_pivot` | see the clip | Bikes whose stand can swing down cleanly. An upright bike's stand ends just above the road; lean the bike to rest it |
 
-The angles in the clips are as far as each part goes before it touches something. On the cars the front wheels stop early, at 10° to 18°, because the inner wheel arches are modelled close to the tyres. If you only see the car from outside you can turn them further in code.
+The angles in the clips are as far as each part goes before it touches something. Real steering stops are close to these. On some bikes the rear arm may brush a bracket beside its pivot near the end of its travel.
+
+The chain is four pieces. Each moves by one pair of links and then jumps back, which looks like a chain running round. `chain.wheel_degrees` in the facts is how far the rear wheel turns in one pass of `Chain_Run`, so set the clip's speed from the wheel: passes per second = wheel degrees per second ÷ `wheel_degrees`.
 
 ## Clips
 
@@ -71,7 +78,9 @@ The angles in the clips are as far as each part goes before it touches something
 | `Wheels_Roll` | yes | One turn of the wheels |
 | `Steer_Left`, `Steer_Right` | | From straight ahead to full lock |
 | `Door_FL_Open` …, `Doors_Open` | | Play backwards to close |
-| `Suspension_Bounce` | | Cars |
+| `Bonnet_Open`, `Boot_Open`, `Tailgate_Open` | | Cars, where they open. Play backwards to close |
+| `Suspension_Bounce` | | The wheels rise and fall under a still body. To keep them on the road, lower the vehicle by the same amount |
+| `Chain_Run` | yes | Bikes. The chain moves on by one pair of links |
 | `Wipers_Sweep` | yes | Only where the wipers can sweep the glass |
 | `Clutch_Lever_Pull`, `Front_brake_Lever_Pull`, `Brake_pedal_Press`, `Gear_pedal_Press` | | Bikes, where that part can move |
 | `Clutch_pedal_Press`, `Brake_pedal_Press`, `Accelerator_pedal_Press` | | Cars |
@@ -83,7 +92,7 @@ Clips only touch the parts they need, so you can play several at once.
 
 ## Facts in the file
 
-The `Vehicle` node of every GLB carries a `vehicle` object in its `extras`: length, width, height, wheelbase, track, wheel radius and centre, steering lock, the list of clips, and for every lamp its function, nodes, colour, colour temperature, technology (`filament` or `led`), position, direction and light strength. `real_candela` is about what such a lamp gives; `suggested_intensity` suits a scene lit at about 1.
+The `Vehicle` node of every GLB carries a `vehicle` object in its `extras`: length, width, height, wheelbase, track, wheel radius and centre, steering lock, how far bonnets and boots open, suspension travel, the list of clips, and for every lamp its function, nodes, colour, colour temperature, technology (`filament` or `led`), position, direction and light strength. `real_candela` is about what such a lamp gives; `suggested_intensity` suits a scene lit at about 1.
 
 ## Examples
 

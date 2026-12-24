@@ -223,7 +223,7 @@ async function download(type, ext, button) {
     if (!out) { say('Downloads only work for people signed in to Claude who can open this page there.'); return }
     let data
     if (c[type]) data = await fetchFile(c[type], step)
-    else data = await (await import('./export.js?v=6'))[type](onStage(), name, step)
+    else data = await (await import('./export.js?v=7'))[type](onStage(), name, step)
     button.textContent = 'Saving'
     await out.save({filename: `${name}${ext === 'zip' ? '-' + type : ''}.${ext}`, data})
     say(`Saved the ${c.full} (${(data.size / 2 ** 20).toFixed(0)} MB).`)
@@ -394,7 +394,7 @@ async function start() {
     const shadow = new THREE.TextureLoader().loadAsync(url(c.prefix + 'ground.png'))
     return Promise.all([model, shadow]).then(([gltf, shadowTex]) => {
       shadowTex.colorSpace = THREE.NoColorSpace
-      const out = {model: gltf.scene, clips: gltf.animations, shadowTex, roof: null, plate: null}
+      const out = {kind: c.kind, model: gltf.scene, clips: gltf.animations, shadowTex, roof: null, plate: null}
       gltf.scene.traverse(o => {
         if (!o.isMesh) return
         const m = o.material
@@ -444,7 +444,17 @@ async function start() {
         : (c.doors ?? ['FL', 'FR', 'RL', 'RR']).map(n => [find(`Door ${n} hinge`), c.slide && n[0] === 'R' ? [c.slide[0], n[1] === 'L' ? c.slide[1] : -c.slide[1]] : n[1] === 'L' ? -62 : 62])
       out.wheels = (c.kind === 'bike' ? ['F', 'R'] : ['FL', 'FR', 'RL', 'RR']).map(n => find(`Axle ${n}`))
       if (!facts || !out.paint || out.moves.some(m => !m[0]) || out.wheels.some(w => !w)) throw Error(`The ${c.name} model is missing its paint or moving parts.`)
-      for (const o of [...out.moves.map(m => m[0]), ...out.wheels]) { o.userData.rest = o.quaternion.toArray(); o.userData.home = o.position.clone() }
+      // Bonnet, boot and tailgate: the file says which ones it has and how far they open.
+      out.lids = Object.values(facts.lids ?? {}).map(l => [find(l.node), l.turn])
+      out.lidNames = Object.keys(facts.lids ?? {})
+      for (const o of [...out.moves, ...out.lids].map(m => m[0]).concat(out.wheels)) { o.userData.rest = o.quaternion.toArray(); o.userData.home = o.position.clone() }
+      // The chain is four parts, each moved by one link pair and then back again, in step with the rear wheel.
+      out.chain = Object.entries(facts.chain?.parts ?? {}).map(([n, m]) => {
+        const o = find(n)
+        o.userData.rest = o.quaternion.toArray(); o.userData.home = o.position.clone()
+        return [o, m]
+      })
+      out.chainStep = facts.chain?.wheel_degrees
       // Each wheel's rolling radius is its axle's height above the road.
       gltf.scene.updateMatrixWorld(true)
       for (const w of out.wheels) w.userData.radius = Math.max(.2, w.getWorldPosition(new THREE.Vector3()).y)
@@ -457,7 +467,7 @@ async function start() {
   const load = id => (loaded[id] ??= prepare(id).catch(e => { delete loaded[id]; throw e }))
 
   let current = null
-  let frame = 0, last = 0, doorClock = 0, open = false, progress = 0, transition = null
+  let frame = 0, last = 0, doorClock = 0, open = false, progress = 0, lidClock = 0, lidsOpen = false, lidProgress = 0, transition = null
   let base = 12, zoomed = false, trip = null, paintFade = null
   const LANE = 9
   const invalidate = () => { if (!frame && !busy() && !document.hidden) frame = requestAnimationFrame(draw) }
@@ -479,11 +489,38 @@ async function start() {
       beam.position.copy(home).sub(pivot).applyAxisAngle(Y, a).add(pivot).setY(home.y)
     }
   }
+  function setLids(c, p) {
+    const f = THREE.MathUtils.smootherstep(p, 0, 1)
+    for (const [o, deg] of c.lids) o.quaternion.fromArray(o.userData.rest).multiply(turnBy.setFromAxisAngle(Z, -rad(deg) * f))
+  }
+  function showLids(c) {
+    const b = $('#lids'), n = c.lidNames, bike = c.kind === 'bike'
+    b.hidden = !n.length && !bike
+    $('#lids-icon').setAttribute('d', bike ? 'M7 3h10M7 21h10M16 6 8 9l8 3-8 3 8 3' : 'M3 18h18v-4l-5-2H9L3 14zM9 12 18 4')
+    if (bike) b.removeAttribute('aria-pressed')
+    else b.setAttribute('aria-pressed', String(lidsOpen))
+    if (bike) {
+      $('#lids-name').textContent = 'Bounce'
+      b.title = 'Press down on the suspension'
+      b.setAttribute('aria-label', 'Bounce the suspension')
+    }
+    if (b.hidden || bike) return
+    $('#lids-name').textContent = n[0]
+    const all = n.join(' and ').toLowerCase()
+    b.title = `Open the ${all}`
+    b.setAttribute('aria-label', all[0].toUpperCase() + all.slice(1))
+  }
   // Put a vehicle x metres along the road, wheels turned to match, nose tipped by the brakes.
   function drive(c, x, dip = 0) {
     c.rig.position.x = x
     c.model.rotation.z = dip
     for (const w of c.wheels) w.quaternion.fromArray(w.userData.rest).premultiply(turnBy.setFromAxisAngle(Z, -x / w.userData.radius))
+    if (!c.chain.length) return
+    const links = THREE.MathUtils.radToDeg(x / c.wheels.at(-1).userData.radius) / c.chainStep, part = links - Math.floor(links)
+    for (const [o, {move, turn}] of c.chain) {
+      if (move) o.position.copy(o.userData.home).addScaledVector(new THREE.Vector3(...move), part)
+      else o.quaternion.fromArray(o.userData.rest).multiply(turnBy.setFromAxisAngle(Z, -rad(turn) * part))
+    }
   }
 
   // Lights fade between day (0) and night (1).
@@ -595,9 +632,17 @@ async function start() {
       progress = reduceMotion.matches ? goal : THREE.MathUtils.clamp(progress + (open ? 1 : -1) * elapsed / 900, 0, 1)
       if (current) setDoors(current, progress)
     }
+    if (bounce) playBounce(time)
+    const lidGoal = lidsOpen ? 1 : 0
+    if (lidProgress !== lidGoal) {
+      const elapsed = Math.max(0, time - lidClock)
+      lidClock = time
+      lidProgress = reduceMotion.matches ? lidGoal : THREE.MathUtils.clamp(lidProgress + (lidsOpen ? 1 : -1) * elapsed / 1100, 0, 1)
+      if (current) setLids(current, lidProgress)
+    }
     controls.update(dt)
     renderer.render(scene, camera)
-    if (transition || trip || paintFade || night !== nightGoal || controls.autoRotate || progress !== goal) invalidate()
+    if (transition || trip || paintFade || night !== nightGoal || controls.autoRotate || progress !== goal || lidProgress !== lidGoal || bounce) invalidate()
   }
 
   function spin(on) {
@@ -639,6 +684,14 @@ async function start() {
     open = !open
     doorClock = performance.now()
     $('#doors').setAttribute('aria-pressed', String(open))
+    invalidate()
+  })
+  $('#lids').addEventListener('click', () => {
+    if (!current) return
+    if (car().kind === 'bike') { if (!trip) startBounce(current); return }
+    lidsOpen = !lidsOpen
+    lidClock = performance.now()
+    $('#lids').setAttribute('aria-pressed', String(lidsOpen))
     invalidate()
   })
   $('#night').addEventListener('click', () => {
@@ -685,6 +738,36 @@ async function start() {
 
   // Show a car: the loader covers the stage on its first load, then the scene swaps model, shadow and paints.
   let pending = null, leaving = null, shown = null
+  // The bounce plays the clip in the file. Its wheels rise under a still body, so the whole vehicle is then set back down on them.
+  let bounce = null
+  function endBounce() {
+    if (!bounce) return
+    bounce.mixer.stopAllAction()
+    bounce.car.model.position.y = 0
+    bounce.car.model.rotation.z = 0
+    bounce = null
+  }
+  function startBounce(c) {
+    endBounce()
+    const clip = c.clips.find(k => k.name === 'Suspension_Bounce')
+    if (!clip) return
+    const ends = [c.wheels[0], c.wheels.at(-1)].map(node => { c.model.updateMatrixWorld(true); return {node, at: node.getWorldPosition(new THREE.Vector3()).applyMatrix4(c.model.matrixWorld.clone().invert())} })
+    const mixer = new THREE.AnimationMixer(c.model)
+    mixer.clipAction(clip).setLoop(THREE.LoopOnce).play()
+    bounce = {car: c, mixer, ends, start: performance.now(), length: clip.duration}
+    invalidate()
+  }
+  function playBounce(time) {
+    const {car: c, mixer, ends, start, length} = bounce, t = Math.max(0, time - start) / 1000
+    if (t >= length) { endBounce(); return }
+    mixer.setTime(t)
+    c.model.updateMatrixWorld(true)
+    const back = c.model.matrixWorld.clone().invert()
+    const [f, r] = ends.map(e => e.node.getWorldPosition(new THREE.Vector3()).applyMatrix4(back).y - e.at.y)
+    const lean = (r - f) / (ends[0].at.x - ends[1].at.x)
+    c.model.rotation.z = lean
+    c.model.position.y = -f - lean * ends[0].at.x
+  }
   const roll = (v, out) => new Promise(end => {
     trip = {car: v, out, start: performance.now(), duration: out ? 620 : 1250, end}
     invalidate()
@@ -694,6 +777,7 @@ async function start() {
     const ready = load(id)
     ready.catch(() => {})
     document.body.classList.add('swap')
+    endBounce()
     if (current && !leaving) {
       // Finish any roll-in first, then drive away. A second click while leaving joins the same exit.
       if (trip) { const {car: c, end} = trip; trip = null; drive(c, 0); end() }
@@ -736,6 +820,9 @@ async function start() {
     scene.add(next.rig)
     progress = open ? 1 : 0
     setDoors(next, progress)
+    lidProgress = lidsOpen ? 1 : 0
+    setLids(next, lidProgress)
+    showLids(next)
     setNight(night)
     showPaints()
     resize()
@@ -746,7 +833,8 @@ async function start() {
     if (reduceMotion.matches || document.hidden) { drive(next, 0); invalidate() }
     else { drive(next, -LANE); await roll(next, false) }
   }
-  onStage = () => current && shown === carId ? current : null
+  onStage = () => { endBounce(); return onStageNow() }
+  const onStageNow = () => current && shown === carId ? current : null
   onSwitch = id => { show(id).catch(fallback) }
 
   if (!document.fullscreenEnabled) $('#full').hidden = true

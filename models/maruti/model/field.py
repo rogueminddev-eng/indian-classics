@@ -21,7 +21,7 @@ AXLES = (AXLE_X, -AXLE_X)
 AXLE_Z = 0.247           # 145/70 R12 loaded radius
 TRACK_Y = 0.6075         # 1.215 m front, 1.20 m rear
 ARCHES = ((AXLE_X, .338, .257), (-AXLE_X, .328, .250))   # wheel arch: centre x, radius, centre z
-WHEELHOUSE = 0.49
+WHEELHOUSE = (.385, .49)   # inner walls, front and rear: the front ones leave room to steer
 SHELL = 0.02
 GAP = 0.004
 EDGE = 0.005
@@ -132,9 +132,9 @@ def lower_outer(x, y, z):
     f = smax(f, x - nose_x(y, z), .03)
     bx = back_x(y, z)
     f = smax(f, (bx - x) / np.sqrt(1 + _DBACK(np.clip(z, .2, 1.41)) ** 2), .08)
-    for ax, ar, az in ARCHES:
+    for (ax, ar, az), wall in zip(ARCHES, WHEELHOUSE):
         arch = ar - np.sqrt((x - ax) ** 2 + (z - az) ** 2)
-        arch = smin(arch, ay - WHEELHOUSE, .02)
+        arch = smin(arch, ay - wall, .02)
         f = smax(f, arch, .012)
     return f
 
@@ -156,9 +156,9 @@ def tail_sd(y, z):
 
 def wheelhouse(x, y, z):
     c = -np.inf
-    for ax, ar, az in ARCHES:
+    for (ax, ar, az), wall in zip(ARCHES, WHEELHOUSE):
         arch = ar - np.sqrt((x - ax) ** 2 + (z - az) ** 2)
-        c = np.maximum(c, smin(arch, np.abs(y) - WHEELHOUSE, .02))
+        c = np.maximum(c, smin(arch, np.abs(y) - wall, .02))
     return c
 
 
@@ -306,6 +306,41 @@ DOORS = {"Door FL": (FRONT_DOOR, 1), "Door FR": (FRONT_DOOR, -1),
          "Door RL": (REAR_DOOR, 1), "Door RR": (REAR_DOOR, -1)}
 
 
+TAILGATE_X = PchipInterpolator([.78, .871, .97, 1.115, 1.249, 1.356, 1.385], [-1.504, -1.480, -1.430, -1.337, -1.235, -1.120, -1.065])
+
+
+def bonnet_rear(y):
+    return .862 - .10 * y * y
+
+
+def bonnet_side(x):
+    return np.interp(x, [.80, .84, 1.01, 1.24, 1.43, 1.546], [.575, .583, .605, .615, .612, .586])
+
+
+def bonnet_region(x, y, z):
+    """The bonnet panel: between the wing tops, from the cowl down to the lamps and grille."""
+    r = np.maximum(np.abs(y) - bonnet_side(x), bonnet_rear(y) - x)
+    face = np.minimum(headlamp_sd(y, z), grille_sd(y, z) - .005)
+    r = np.maximum(r, np.where(x > 1.40, .008 - face, -1.))
+    return np.maximum(r, .69 - z)
+
+
+_LID_Y = PchipInterpolator([.80, .87, .94, 1.03, 1.10, 1.20, 1.30, 1.385], [.655, .655, .645, .625, .604, .570, .535, .500])
+
+
+def tailgate_region(x, y, z):
+    """The tailgate: hinged on the roof, its sides just inside the rear corners, the foot between the lamps."""
+    ay = np.abs(y)
+    zc = np.clip(z, .80, 1.385)
+    up = np.maximum(np.maximum(ay - _LID_Y(zc), .806 - z), x - np.minimum(TAILGATE_X(zc) + .08, -1.065))
+    low = np.maximum(np.maximum(ay - TAIL_Y0 + .006, x + 1.40), .575 - z)
+    return smin(up, low, .004)
+
+
+LIDS = {'Bonnet': bonnet_region, 'Tailgate': tailgate_region}
+LID_GAP = .003
+
+
 def shell(x, y, z):
     f = solid(x, y, z)
     s = np.maximum(f, -f - SHELL)
@@ -316,7 +351,13 @@ def body(x, y, z):
     s = shell(x, y, z)
     for outline, sign in DOORS.values():
         s = smax(s, GAP - door_region(x, y, z, outline, sign), EDGE)
+    for region in LIDS.values():
+        s = smax(s, LID_GAP - region(x, y, z), .004)
     return s
+
+
+def lid(name):
+    return lambda x, y, z: smax(shell(x, y, z), LIDS[name](x, y, z) + LID_GAP, .004)
 
 
 def door(name):

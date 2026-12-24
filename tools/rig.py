@@ -11,7 +11,7 @@ import json
 import logging
 import re
 import sys
-from math import atan, cos, degrees, pi, radians, sin, tan
+from math import asin, atan, cos, degrees, pi, radians, sin, tan
 from pathlib import Path
 
 import bmesh
@@ -25,7 +25,7 @@ from rig_vehicles import VEHICLES  # noqa: E402
 
 FPS = 30
 BLINK = 22            # frames in one flash: 1.36 a second, inside the legal 1 to 2
-CAR_LOCK = 32         # widest front-wheel angle tried on a car, degrees
+CAR_LOCK = 36         # widest front-wheel angle tried on a car, degrees
 DOOR = 62
 
 
@@ -586,6 +586,7 @@ def switch(key, frames):
     return objects[f'Lamp_{key}_On'], 's', frames
 
 
+lids = {}
 everything = [o for o in objects if o.type == 'MESH' and not o.name.endswith('_On')]
 wheels, wheel_info = {}, {}
 steer_nodes = []
@@ -632,6 +633,10 @@ if CAR:
             a, n, rest = widest(mine, near(mine, still), at, (0, 0, 1), [sg * x for x in np.arange(4, CAR_LOCK + 1, 2)])
             report['moving'].setdefault(s.name, {})['left' if sg > 0 else 'right'] = n
             best = min(best, abs(a))
+            if abs(a) < CAR_LOCK:
+                touched.clear()
+                hits(mine, near(mine, still), [about(at, (0, 0, 1), sg * (abs(a) + 4))])
+                report['moving'][s.name]['stops ' + ('left' if sg > 0 else 'right')] = sorted(f'{x}+{y}' for x, y in touched)
     lock = float(best)
     if lock < 20:
         warn(f'front wheels meet the body beyond {lock} degrees')
@@ -675,6 +680,19 @@ if CAR:
         clip(f'Door_{d}_Open', 30, ch)
         opened += ch
     clip('Doors_Open', 30, opened)
+    # Bonnet, boot or tailgate: the model says how far each one opens, turning about +y.
+    for o in [o for n, o in objects.items() if n in ('Bonnet_hinge', 'Boot_hinge', 'Tailgate_hinge')]:
+        label, turn = o.name[:-6], float(o['turn'])
+        del o['turn']
+        mine = under(o)
+        a, n, rest = widest(mine, near(mine, [k for k in everything if k not in mine]), W[o.name].translation, (0, 1, 0),
+                            [turn * f for f in (.06, .15, .3, .45, .6, .75, .9, 1)])
+        report['moving'][o.name] = {'turn': a, 'new_contacts': n, 'at_rest': rest}
+        if abs(a) < 30:
+            warn(f'{label} left shut: only {a} degrees before it touches')
+            continue
+        lids[label] = {'node': o.name, 'turn': round(a, 1)}
+        clip(label + '_Open', 36, [swing(o, (0, 1, 0), a)])
     # Suspension: how far each wheel can rise before the tyre meets the body.
     travel = .06
     for c in wheels:
@@ -711,7 +729,7 @@ if CAR:
         obs = [N[n] for n in names]
         P = np.concatenate([points(o, np.array(W[o.name])) for o in obs])
         behind = P[:, 0].mean() < 0
-        glass = [o for o in everything if o.name.startswith('Glass')]
+        glass = [o for o in everything if re.match('Glass|Tailgate_glass', o.name)]
         G = np.concatenate([points(o, np.array(W[o.name])) for o in glass])
         lo, hi = P.min(0), P.max(0)
         g = G[(G[:, 0] < -.3 if behind else G[:, 0] > .1) & (G[:, 1] > lo[1] - .05) & (G[:, 1] < hi[1] + .05) & (np.abs(G[:, 1]) < .45)]
@@ -728,35 +746,50 @@ if CAR:
         for e in ends:
             dist = np.linalg.norm(P - np.array(e), axis=1)
             far = Vector(P[np.argmax(dist)])
-            sg = 1 if normal.cross(far - e).z > 0 else -1
-            a, n, rest = widest(obs, still, e, normal, [sg * x for x in range(5, 91, 5)])
-            # The glass is curved: stop where the blade would stand further off it than a real one could follow.
-            # The inner end may sit below the glass, on the scuttle.
-            blade, gap = P[dist > dist.max() * .45][::7], 0
-            while a:
-                m = np.array(about(e, normal, a))
-                gap = max(on_glass.find_nearest(Vector(q))[3] for q in blade @ m[:3, :3].T + m[:3, 3])
-                if gap <= .03:
+            blade = P[dist > dist.max() * .45][::7]
+            off = lambda q: float(np.percentile([on_glass.find_nearest(Vector(x))[3] for x in q], 75))
+            limit = max(.03, off(blade) + .015)
+            along = (far - e).normalized()
+            # The glass is curved, so when the plain sweep is short try leaning the axle a little, as a fitter would.
+            leans = [(0, 0)] + [(u, v) for u in (0, -4, 4, -8, 8, -12, 12, -16, 16) for v in (0, -4, 4, -8, 8, -12, 12) if u or v]
+            top = None
+            for u, v in leans:
+                if top and abs(top[0]) >= 80:
                     break
-                a = float(a - sg * 5)
-            options.append((a, e, gap, n))
+                axle = Quaternion(along, radians(u)) @ (Quaternion(normal.cross(along), radians(v)) @ normal)
+                sg = 1 if normal.cross(far - e).z > 0 else -1
+                a, n, rest = widest([o for o in obs if 'pivot' not in o.name], still, e, axle, [sg * x for x in range(5, 91, 5)], 12)   # rubber may just press on the glass
+                # Stop where the blade would stand further off the glass than a real one could follow.
+                # The inner end may sit below the glass, on the scuttle.
+                gap = 0
+                while a:
+                    m = np.array(about(e, axle, a))
+                    gap = off(blade @ m[:3, :3].T + m[:3, 3])
+                    if gap <= limit:
+                        break
+                    a = float(a - sg * 5)
+                if not top or abs(a) > abs(top[0]) + 4:
+                    top = (a, e, gap, n, axle)
+            options.append(top)
         tried.append((k, behind, normal, obs, options))
     # Both front wipers of a car like these swing the same way, so turn both about the same end if that works.
     two = [t[4] for t in tried if not t[1]]
-    same = max(range(len(two[0])), key=lambda i: min(abs(o[i][0]) for o in two)) if two and len({len(o) for o in two}) == 1 else 0
+    same = max(range(len(two[0])), key=lambda i: (min(min(abs(o[i][0]), 80) for o in two), -max(o[i][2] for o in two))) if two and len({len(o) for o in two}) == 1 else 0
     together = two and all(len(o) > same and abs(o[same][0]) >= 35 for o in two)
     for k, behind, normal, obs, options in tried:
-        a, e, gap, n = options[same] if together and not behind else max(options, key=lambda o: abs(o[0]))
-        report['moving'][f'Wiper_{k + 1}'] = {'sweep': a, 'gap_mm': round(gap * 1000), 'new_contacts': n}
+        a, e, gap, n, axle = options[same] if together and not behind else max(options, key=lambda o: (min(abs(o[0]), 80), -o[2]))
+        touched.clear()
+        hits([o for o in obs if 'pivot' not in o.name], near(obs, [o for o in everything if o not in obs and 'iper' not in o.name], .5), [about(e, axle, a + (5 if a >= 0 else -5))])
+        report['moving'][f'Wiper_{k + 1}'] = {'stops': sorted(f'{x}+{y}' for x, y in touched), 'sweep': a, 'gap_mm': round(gap * 1000), 'new_contacts': n}
         if abs(a) < 35:
             warn(f'wiper {k + 1} left fixed: only {a} degrees before it touches or leaves the glass')
             continue
-        sweeps.append(('Rear_wiper_pivot_node' if behind else f'Wiper_{k + 1}_pivot_node', a, e, normal, obs))
+        sweeps.append(('Rear_wiper_pivot_node' if behind else f'Wiper_{k + 1}_pivot_node', a, e, axle, obs))
     fronts = [n for n in V.get('wipers', []) if not n[0].startswith('Rear')]
     if 0 < sum(not s[0].startswith('Rear') for s in sweeps) < len(fronts):
         warn('both front wipers left fixed, because one of them cannot sweep')
         sweeps = [s for s in sweeps if s[0].startswith('Rear')]
-    sweeps = [[pivot(n, Matrix.Translation(e) @ normal.to_track_quat('Z', 'Y').to_matrix().to_4x4(), obs, root), a] for n, a, e, normal, obs in sweeps]
+    sweeps = [[pivot(n, Matrix.Translation(e) @ normal.to_track_quat('Z', 'Y').to_matrix().to_4x4(), obs, obs[0].parent or root), a] for n, a, e, normal, obs in sweeps]
     if sweeps:
         front_a = min([abs(a) for p, a in sweeps if not p.name.startswith('Rear')] or [0])
         ch = []
@@ -774,6 +807,272 @@ else:
     report['moving'][sp.name] = {'lock': lock, 'new_contacts': n, 'at_rest': rest}
     clip('Steer_Left', 30, [swing(sp, (0, 0, 1), lock)])
     clip('Steer_Right', 30, [swing(sp, (0, 0, 1), -lock)])
+
+    # --- Suspension: fork legs slide, the rear arm swings, and springs, gaiters and hoses shorten to suit. ---
+    RISE = re.compile(r'(Axle|Fork (slider|stanchion|foot|leg|lug|guard|name|bolt)|Front (spindle|caliper|mudguard|stay|brake (plate|lever))|Caliper|Wheel spacers|Bleed'
+                      r'|Mudguard|Flap bolt|Brake union|Leg cover|Slider clamp|Stay (bolt|foot))')
+    ARM = re.compile(r'(Swinging arm|Axle|Arm end|Chain|Rear (spindle|spacers|caliper|brake|hugger)|Hugger|Gusset (bush|rim)|Caliper carrier|Torque link|Brake rod)')
+    SHORTEN = re.compile(r'(Fork gaiter|Front brake hose|Hose clip|Speedometer cable|(Wheel s|S)ensor wire)')
+    if V.get('arm_also'):
+        ARM = re.compile(ARM.pattern + '|' + V['arm_also'])
+    if V.get('gaiter_rides'):
+        RISE, SHORTEN = re.compile(RISE.pattern + '|Fork gaiter'), re.compile(SHORTEN.pattern.replace('Fork gaiter|', ''))
+    P_of = lambda o: points(o, np.array(W[o.name]))
+    mid = lambda o: (P_of(o).min(0) + P_of(o).max(0)) / 2
+    on_bars = set(under(sp))
+    mesh_parts = [(n, o) for n, o in N.items() if o.type == 'MESH' and not o.name.endswith('_On')]
+    front = [o for n, o in mesh_parts if o.parent == sp and (RISE.match(n) or ('eflector' in n and mid(o)[2] < .58))]
+    short = [o for n, o in mesh_parts if o.parent == sp and SHORTEN.match(n)]
+    arm = [o for n, o in mesh_parts if o.parent == root and ARM.match(n)]
+    shocks = [(n, o) for n, o in mesh_parts if n.startswith(('Shock ', 'Gas bottle'))]
+    mounts = [(n, o) for n, o in shocks if n.startswith('Shock mount')]
+    shocks = [x for x in shocks if x not in mounts]
+    half = np.mean([mid(o)[2] for n, o in shocks if 'spring' in n])
+    arm += [o for n, o in mounts if mid(o)[2] < half]
+    if 'Swinging arm pivot L' in N:
+        hinge = mid(N['Swinging arm pivot L'])
+    else:
+        q = P_of(N['Swinging arm L'])
+        hinge = q[q[:, 0] > q[:, 0].max() - .03].mean(0)
+    hinge = Vector((hinge[0], 0, hinge[2]))
+    slide = (W[sp.name].to_3x3() @ Vector((0, 0, 1))).normalized()
+    if slide.z < 0:
+        slide.negate()
+    front_all, arm_all = front + under(wheels['F']), arm + under(wheels['R'])
+    loose = {o for n, o in shocks} | set(short)
+    heights = [.015, .03, .045, .06, .075]
+    reach = (W[wheels['R'].name].translation - hinge).to_2d().length
+    angle_for = lambda z: degrees(asin(max(-1, min(1, z / reach))))
+
+    def rise_of(label, mine, moves, tops):
+        # Fork legs slide inside one another, and hoses give way.
+        still = near(mine, [o for o in everything if o not in mine and o not in loose and not re.search('hose|wire|cable', o.name) and not (label[-1] == 'F' and re.match('Fork_|Reflector|Nacelle', o.name))])
+        touched.clear()
+        firsts = {}
+        for z, m in zip(tops, moves):
+            touched.clear()
+            hits(mine, still, [m])
+            for a, b in touched:
+                firsts.setdefault(f'{a}+{b}', z)
+        n, rest = hits(mine, still, moves)
+        # Brackets beside the pivot that the arm may brush by a few millimetres, but then only over a short travel.
+        brush = V.get('brushes')
+        brushed = brush and any(re.search(rf'\+({brush})', k) for k in firsts)
+        if brushed:
+            n, _ = hits(mine, [o for o in still if not re.match(brush, o.name)], moves)
+        best = 0
+        for z, k in zip(tops, n):
+            if k > 6 or (brushed and z > .03):
+                break
+            best = z
+        report['moving'][label] = {'rise': tops, 'new_contacts': n, 'at_rest': rest, 'touches': sorted(f'{a}+{b}' for a, b in touched), 'first': firsts}
+        return best
+
+    travel = {'F': rise_of('Suspension_F', front_all, [Matrix.Translation(slide * z) for z in heights], heights),
+              'R': rise_of('Suspension_R', arm_all, [about(hinge, (0, 1, 0), angle_for(z)) for z in heights], heights)}
+    report['suspension_travel'] = travel
+    if min(travel.values()) < .03:
+        warn(f'little suspension travel: {travel}')
+    along = slide.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    # These two nodes keep their parents' directions, so that the wheels still roll about the same axes.
+    sus_f = pivot('Suspension_F', Matrix.Translation(W[wheels['F'].name].translation) @ W[sp.name].to_3x3().to_4x4(), front, sp)
+    place(wheels['F'], W[wheels['F'].name].copy(), sus_f)
+    sus_r = pivot('Suspension_R', Matrix.Translation(hinge), arm, root)
+    place(wheels['R'], W[wheels['R'].name].copy(), sus_r)
+    # How far each wheel is pushed up over one bounce: two dips, the second smaller, never below rest.
+    up_f = lambda t: travel['F'] * .9 * sin(2 * pi * t) ** 2 * (1 - t)
+    up_r = lambda t: travel['R'] * .9 * sin(2 * pi * max(0, t - .08) / .92) ** 2 * (1 - t)
+    motion = [(sus_f, 'l', (lambda l0, ax: lambda t: l0 + ax * up_f(t))(rest_l(sus_f), W[sp.name].to_3x3().inverted() @ slide)),
+              (sus_r, 'q', (lambda q: lambda t: q @ Quaternion((0, 1, 0), radians(angle_for(up_r(t)))))(rest_q(sus_r)))]
+    for k, o in enumerate(short):
+        q = P_of(o) @ np.array(slide)
+        top = P_of(o)[np.argmax(q)]
+        node = pivot(f'{o.name}_stretch', Matrix.Translation(Vector(top)) @ along, [o], sp, .04)
+        motion.append((node, 's', (lambda n: lambda t: (1, 1, 1 - up_f(t) / n))(float(np.ptp(q)))))
+    for side in ('L', 'R', ''):
+        mine = [(n, o) for n, o in shocks if (n[-2:] == ' ' + side if side else n[-2:] not in (' L', ' R'))]
+        if not mine:
+            continue
+        coil = P_of(next(o for n, o in mine if 'spring' in n))
+        c0 = coil.mean(0)
+        ax = Vector(np.linalg.svd(coil - c0, full_matrices=False)[2][0])
+        ax = Vector((ax.x, 0, ax.z)).normalized() * (1 if ax.z > 0 or V.get('shock_flat') else -1)
+        if ax.z < 0:
+            ax.negate()
+        every = np.concatenate([P_of(o) for n, o in mine if 'Gas' not in n])
+        t_of = lambda q: (q - c0) @ np.array(ax)
+        ends = V.get('shock_ends', (.012, .010))
+        lo, hi = t_of(every).min() + ends[0], t_of(every).max() - ends[1]
+        if (Vector(c0) + ax * lo).z > (Vector(c0) + ax * hi).z:
+            lo, hi, ax = -hi, -lo, -ax
+            t_of = lambda q: (q - c0) @ np.array(ax)
+        top, foot = Vector(c0) + ax * hi, Vector(c0) + ax * lo
+        frame = Matrix.Translation(top) @ ax.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        s_ = f'_{side}' if side else ''
+        upper = pivot(f'Shock{s_}', frame, [], root)
+        lower = pivot(f'Shock{s_}_lower', frame, [], upper, .05)
+        cut = V.get('shock_cut')
+        for n, o in mine:
+            if 'spring' in n:
+                t = t_of(P_of(o))
+                node = pivot(f'Shock{s_}_spring', Matrix.Translation(ax * (t.max() - hi)) @ frame, [o], upper, .05)
+                length = float(np.ptp(t))
+                coil_node = node, length
+                continue
+            # Eyes and bolts at both ends can be one object: give each loose piece to the end it belongs to.
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.faces.ensure_lookup_table()
+            m, seen, low = W[o.name], set(), []
+            for f in bm.faces:
+                if f.index in seen:
+                    continue
+                piece, stack = [], [f]
+                seen.add(f.index)
+                while stack:
+                    g = stack.pop()
+                    piece.append(g)
+                    for e in g.edges:
+                        for h in e.link_faces:
+                            if h.index not in seen:
+                                seen.add(h.index)
+                                stack.append(h)
+                ts = [((m @ v.co) - Vector(c0)).dot(ax) for g in piece for v in g.verts]
+                f0, f1 = (min(ts) - lo) / (hi - lo), (max(ts) - lo) / (hi - lo)
+                if cut and f0 < .2 and f1 > .8:
+                    low += [g.index for g in piece if (((m @ g.calc_center_median()) - Vector(c0)).dot(ax) - lo) / (hi - lo) < cut]
+                elif (f0 + f1) / 2 < .5:
+                    low += [g.index for g in piece]
+            bm.free()
+            low = set(low)
+            count = len(o.data.polygons)
+            parts = [(o, lower if len(low) == count else upper)]
+            if 0 < len(low) < count:
+                other = o.copy()
+                other.data = o.data.copy()
+                scene.collection.objects.link(other)
+                other.name = other.data.name = free(o.name + '_low')
+                W[other.name] = W[o.name].copy()
+                for ob, keep_low in ((o, False), (other, True)):
+                    bm = bmesh.new()
+                    bm.from_mesh(ob.data)
+                    bm.faces.ensure_lookup_table()
+                    bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.index in low) != keep_low], context='FACES')
+                    bm.to_mesh(ob.data)
+                    bm.free()
+                parts.append((other, lower))
+                everything.append(other)
+            for ob, node in parts:
+                ob.data.transform(frame.inverted() @ W[ob.name])
+                place(ob, frame, node)
+        v0 = foot - top
+
+        def now(t, v0=v0, foot=foot, top=top):
+            v = about(hinge, (0, 1, 0), angle_for(up_r(t))) @ foot - top
+            return v0.length - v.length, v0.to_track_quat('Z', 'Y').inverted(), v
+
+        def aim(t, q=rest_q(upper), v0=v0, now=now):
+            v = now(t)[2]
+            turn = v0.rotation_difference(v)
+            return turn @ q
+        motion += [(upper, 'q', aim), (lower, 'l', lambda t, now=now: Vector((0, 0, now(t)[0]))),
+                   (coil_node[0], 's', lambda t, now=now, n=coil_node[1]: (1, 1, 1 - now(t)[0] / n))]
+        report['moving'][upper.name] = {'length_mm': round(v0.length * 1000), 'squeeze_mm': round(max(now(t / 60)[0] for t in range(61)) * 1000)}
+    clip('Suspension_Bounce', 60, motion)
+
+    # --- Chain: two straight runs slide by one link pair and the parts round the sprockets turn by one, then repeat. ---
+    o = N['Chain']
+    Q = P_of(o)
+    assert len(Q) % 8 == 0, 'the chain is not made of eight-sided rings'
+    rings = Q.reshape(-1, 8, 3)
+    C = rings.mean(1)
+    count = len(C)
+    if count % 2:
+        # Big and small links take turns, so an odd number leaves two alike side by side: space out one more.
+        gap = np.linalg.norm(np.roll(C, -1, 0) - C, axis=1)
+        at, count = np.r_[0, np.cumsum(gap)], count + 1
+        want = np.linspace(0, at[-1], count, endpoint=False)
+        C2 = np.stack([np.interp(want, at, np.r_[C[:, k], C[0, k]]) for k in range(3)], 1)
+        big = max(range(4, 12), key=lambda k: np.ptp((rings[k] - C[k]) @ np.cross([0, 1, 0], C[k + 1] - C[k - 1])))
+        side = np.cross([0, 1, 0], C[big + 1] - C[big - 1])
+        side /= np.linalg.norm(side)
+        off = np.stack([(rings[big] - C[big]) @ [0, 1, 0], (rings[big] - C[big]) @ side], 1)
+        out_ = np.cross([0, 1, 0], np.roll(C2, -1, 0) - np.roll(C2, 1, 0))
+        out_ /= np.linalg.norm(out_, axis=1)[:, None]
+        size_ = np.where(np.arange(count) % 2, 1, .62)
+        rings = C2[:, None] + off[None, :, :1] * [0, 1, 0] + (off[None, :, 1:] * size_[:, None, None]) * out_[:, None]
+        C = C2
+    assert count % 2 == 0 and np.linalg.norm(C - np.roll(C, -1, 0), axis=1).max() < .02, 'the chain rings are out of order'
+    # Number the rings the way the chain moves when riding forwards: the upper run goes to the front.
+    step = np.roll(C, -1, 0) - C
+    heading = 1 if step[np.argsort(-C[:, 2] - .0)[:count // 5], 0].sum() > 0 else -1
+    order = list(range(count)) if heading > 0 else list(range(count))[::-1]
+    c = C[order]
+    d = np.roll(c, -1, 0) - c
+    way = np.unwrap(np.arctan2(d[:, 2], d[:, 0]))
+    bend = np.abs((np.roll(way, -1) - way + pi) % (2 * pi) - pi)      # turn between piece i and piece i+1
+    straight = [bend[i] < .02 and bend[i - 1] < .02 for i in range(count)]
+    runs, i0 = [], next(i for i in range(count) if not straight[i])
+    seg = None
+    for k in range(1, count + 1):
+        i = i0 + k
+        if straight[i % count]:
+            seg = seg or [i, i]
+            seg[1] = i
+        elif seg:
+            runs.append(seg)
+            seg = None
+    runs = sorted(sorted(runs, key=lambda r: r[0] - r[1])[:2])
+    (a0, a1), (b0, b1) = runs
+    pieces = {('u' if d[a0 % count][0] > 0 else 'l'): (a0, a1), ('u' if d[b0 % count][0] > 0 else 'l'): (b0, b1)}
+    assert set(pieces) == {'u', 'l'}, 'no upper and lower chain run found'
+    ends_ = sorted(pieces.values())
+    arcs = [(ends_[0][1] + 1, ends_[1][0] - 1), (ends_[1][1] + 1, ends_[0][0] - 1 + count)]
+    named = {'Chain_upper': pieces['u'], 'Chain_lower': pieces['l']}
+    for a in arcs:
+        named['Chain_front' if c[[i % count for i in range(a[0], a[1] + 2)], 0].mean() > c[:, 0].mean() else 'Chain_rear'] = a
+    mat = o.data.materials[0]
+    chain_info, channels = {}, []
+    for name, (i, j) in named.items():
+        # One link pair more at the back, which moves up to fill the gap.
+        ids = [order[k % count] for k in range(i - 2, j + 2)]
+        R = rings[ids]
+        me = bpy.data.meshes.new(name + '_links')
+        n = len(ids)
+        flip = heading < 0
+        faces = [(a * 8 + k, a * 8 + (k + 1) % 8, a * 8 + 8 + (k + 1) % 8, a * 8 + 8 + k) for a in range(n - 1) for k in range(8)]
+        me.from_pydata(R.reshape(-1, 3).tolist(), [], faces)
+        me.materials.append(mat)
+        links = objects.new(claim(name + '_links'), me)
+        scene.collection.objects.link(links)
+        # Face outwards.
+        k0 = me.polygons[(n // 2) * 8]
+        if (np.array(k0.center) - R[n // 2].mean(0)) @ np.array(k0.normal) < 0:
+            me.flip_normals()
+        W[links.name] = Matrix()
+        if name in ('Chain_upper', 'Chain_lower'):
+            move = Vector(c[(j) % count] - c[(j - 2) % count])
+            node = pivot(name, Matrix.Translation(Vector(R.reshape(-1, 3).mean(0))), [links], sus_r, .04)
+            channels.append((node, 'l', (lambda l0, m: lambda t: l0 + m * t)(rest_l(node), move)))
+            chain_info[name] = {'move': [round(x, 5) for x in (move.x, move.z, -move.y)]}
+        else:
+            if name == 'Chain_rear':
+                hub = W[wheels['R'].name].translation
+            else:
+                A = np.c_[2 * R.mean(1)[2:][:, [0, 2]], np.ones(n - 2)]
+                sol = np.linalg.lstsq(A, (R.mean(1)[2:][:, [0, 2]] ** 2).sum(1), rcond=None)[0]
+                hub = Vector((sol[0], 0, sol[1]))
+            h = (i + j) // 2
+            v0, v1 = (Vector((c[(h + e) % count][0] - hub.x, 0, c[(h + e) % count][2] - hub.z)) for e in (0, 2))
+            turn = degrees(v0.angle(v1))                      # +y turns from up (+z) to the front (+x)
+            node = pivot(name, Matrix.Translation(hub), [links], sus_r, .04)
+            channels.append((node, 'q', (lambda q, a: lambda t: q @ Quaternion((0, 1, 0), radians(a * t)))(rest_q(node), turn)))
+            chain_info[name] = {'turn': round(turn, 4)}
+    everything[:] = [e for e in everything if e != o]
+    del N['Chain'], W[o.name]
+    objects.remove(o)
+    clip('Chain_Run', 8, channels, True)
+    chain = {'clip': 'Chain_Run', 'wheel_degrees': chain_info['Chain_rear']['turn'], 'parts': chain_info}
 
     # Hand levers close towards the grips about the bolt in their perch.
     for s, name in (('L', 'Clutch'), ('R', 'Front_brake')):
@@ -876,6 +1175,11 @@ rest_value = lambda o, k: tuple(rest_q(o)) if k == 'q' else tuple(rest_l(o)) if 
 clips = {'Rest': (1, [(o, k, [(0, rest_value(o, k)), (1, rest_value(o, k))]) for o, ks in animated.items() for k in sorted(ks)], False), **clips}
 
 rests = {o: o.matrix_basis.copy() for o in animated}
+for n, (_, ch, _) in clips.items():             # a clip made before its node was moved to a new parent would start in the wrong place
+    for o, k, v in ch:
+        if callable(v) and k != 's' and not n.startswith('Suspension'):
+            now_ = rest_value(o, k)
+            assert max(abs(a - b) for a, b in zip(v(0), now_)) < 1e-4 or max(abs(a + b) for a, b in zip(v(0), now_)) < 1e-4, f'{n} does not start from the rest pose of {o.name}'
 for name, (length, channels, loop) in clips.items():
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
@@ -930,11 +1234,14 @@ size = np.ptp(ALL, axis=0)
 clip_info = {n: {'seconds': round(l / FPS, 4), 'loop': loop} for n, (l, _, loop) in clips.items()}
 facts = {'id': ID, 'kind': V['kind'], 'units': 'metres', 'up': '+Y', 'forward': '+X', 'left': '-Z', 'origin': 'on the road, midway between the axles',
          'length': round(float(size[0]), 4), 'width': round(float(size[1]), 4), 'height': round(float(ALL[:, 2].max()), 4),
-         'wheelbase': round(wheelbase, 4), 'steering_lock_degrees': round(lock, 2), 'wheels': wheel_info, 'lamps': lamps, 'clips': clip_info}
+         'wheelbase': round(wheelbase, 4), 'steering_lock_degrees': round(lock, 2), 'wheels': wheel_info, **({'lids': lids} if lids else {}), 'lamps': lamps, 'clips': clip_info}
 if CAR:
     facts['track'] = round(track, 4)
     facts['steering_wheel_turn_degrees'] = round(turns, 1)
     facts['suspension_travel'] = report['suspension_travel']
+else:
+    facts['suspension_travel'] = report['suspension_travel']
+    facts['chain'] = chain
 root['vehicle'] = json.dumps(facts, separators=(',', ':'))
 for k, i in lamps.items():
     for n in (i['on_node'], i['mount_node'], i.get('light_node')):

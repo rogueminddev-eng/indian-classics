@@ -20,6 +20,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cabin  # noqa: E402
+import lids  # noqa: E402
 
 args = sys.argv[sys.argv.index(__file__) + 1:] if __file__ in sys.argv else sys.argv[1:]
 parts, out = Path(args[0]), Path(args[1])
@@ -192,7 +193,7 @@ def load_part(name, parent=None, sharp=38, swap={}):
         mod = ob.modifiers.new('Decimate', 'DECIMATE')
         kept = int(protect[f].any(1).sum())
         # The budget applies to the open panels only; the protected bands stay as they are.
-        mod.ratio = min(1, (kept + (len(f) - kept) * ratio * (4 if name.endswith('lass') else 1.6 if name.startswith('Door') else 1)) / len(f))
+        mod.ratio = min(1, (kept + (len(f) - kept) * ratio * (4 if name.endswith('lass') else 1.6 if name.startswith(('Door', 'Bonnet', 'Tailgate', 'Boot')) else 1)) / len(f))
         print('PART', name, 'faces', len(f), 'kept', kept, 'ratio', round(mod.ratio, 3))
         mod.vertex_group = group.name
         mod.vertex_group_factor = 1.0
@@ -506,6 +507,9 @@ def rounded_rect(hy, z0, z1, r, step=.006):
 # Panels from the field.
 load_part('Body')
 load_part('Glass', sharp=60)
+# The cowl is bowed, so the hinge line runs behind its middle, level with the bonnet's rear corners.
+x, y, z = anchors['bonnet_hinge'][:3]
+bonnet = lids.hang(globals(), 'Bonnet', (1.012, 0, 1.090), -48, ['Bonnet'])
 hinges = {}
 for name in ('Door FL', 'Door FR', 'Door RL', 'Door RR'):
     front, side = name[5] == 'F', 1 if name.endswith('L') else -1
@@ -791,6 +795,11 @@ for key, nm in (('screen', 'Windscreen seal'), ('backlight', 'Rear window seal')
 
 bpy.context.view_layer.update()
 bpy.context.view_layer.update()
+# The bonnet carries its badge. Under it are the spare wheel and bottles; the engine sits behind the rear seat.
+# The first Nanos had a fixed rear panel, so there is no opening tailgate.
+lids.ride(bonnet, 'Badge front*')
+lids.front_store(globals(), bonnet, 1.235, .60, .235, 10, .36)
+bpy.context.view_layer.update()
 # Clearance checks with BlenderCLI's assembly tools.
 report = {}
 try:
@@ -808,6 +817,7 @@ try:
             report[name]['contacts'] = r.get('contacts', [])[:4]
 except Exception as exc:  # report and continue: the asset is still useful
     report['error'] = repr(exc)
+report.update(lids.check(globals(), [bonnet]))
 print('CLEARANCE', json.dumps(report))
 (out / 'clearance.json').write_text(json.dumps(report, indent=1))
 

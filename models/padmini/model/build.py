@@ -20,6 +20,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cabin  # noqa: E402
+import lids  # noqa: E402
 
 args = sys.argv[sys.argv.index(__file__) + 1:] if __file__ in sys.argv else sys.argv[1:]
 parts, out = Path(args[0]), Path(args[1])
@@ -186,7 +187,7 @@ def load_part(name, parent=None, sharp=38):
         if free:
             group.add(free, 1.0, 'REPLACE')
         mod = ob.modifiers.new('Decimate', 'DECIMATE')
-        mod.ratio = min(1, ratio * (2.4 if name.startswith('Door') else 1))
+        mod.ratio = min(1, ratio * (2.4 if name.startswith(('Door', 'Bonnet', 'Tailgate', 'Boot')) else 1))
         mod.vertex_group = group.name
         mod.vertex_group_factor = 1.0
         mod.use_symmetry = bool(abs(cen[:, 1].mean()) < .1)
@@ -497,6 +498,10 @@ def rounded_rect(hy, z0, z1, r, step=.006):
 # Panels from the field.
 body = load_part('Body')
 load_part('Glass', sharp=60)
+x, y, z = anchors['bonnet_hinge'][:3]
+bonnet = lids.hang(globals(), 'Bonnet', (x, 0, z + .002), -50, ['Bonnet'])
+x, y, z = anchors['boot_hinge'][:3]
+boot = lids.hang(globals(), 'Boot', (x, 0, z + .002), 52, ['Boot'])
 # Bumper blades: a slim chrome bar swept along the plan line that mesh.py traced
 # from the field (straight across the end, round the corners and a short way
 # back along the sides), with a slightly bulging face and rounded ends.
@@ -772,11 +777,16 @@ cabin.gauge(globals(), 'Temperature gauge', face @ Matrix.Translation((.098, 0, 
 mesh_object('Glovebox outline', sweep([Vector((.5385, y, z)) for y, z in ((.14, .912), (.14, .985), (.16, 1.000), (.44, 1.000), (.46, .985), (.46, .912), (.44, .900), (.16, .900))], superellipse(.0016, .0012, 2, 8), (-1, 0, 0), closed=True), 'black')
 mesh_object('Glovebox lock', lathe([(.009, 0), (.009, .004), (.006, .007), (0, .0075)], 20, axis_frame(Vector((.5405, .30, .978)), (-1, 0, 0))), 'chrome')
 mesh_object('Dash switches', merged(*[lathe([(.0070, 0), (.0080, .004), (.0045, .006), (.0045, .013), (.0085, .016), (.0085, .022), (0, .024)], 18, axis_frame(Vector((.5415, y, z)), (-1, 0, 0))) for y, z in ((-.10, .975), (-.10, .930), (-.06, .930))]), 'chrome')
-cabin.fit(globals(), steer, .335, .605, .830, .98, .58, -.33, column=(.23, .15), mirror=(.352, 0, 1.335))
+cabin.fit(globals(), steer, .335, .605, .830, .98, .53, -.33, column=(.23, .15), mirror=(.352, 0, 1.335))
 tail_pipe('Exhaust', -.27, -1.45, BUMPER_X[-1] - .010, r=.017)
 
 bpy.context.view_layer.update()
 
+# What is fixed to the boot lid opens with it; an engine bay and carpet lie under the lids.
+lids.ride(boot, 'Plate rear*', 'Plate lamp*', 'Boot script')
+lids.engine(globals(), bonnet, .86, 1.55, .30, .40, kind='inline', size=(.48, .28, .40))
+lids.boot_floor(globals(), -1.18, -1.90, .46, .48)
+bpy.context.view_layer.update()
 # Clearance checks with BlenderCLI's assembly tools.
 report = {}
 try:
@@ -794,6 +804,7 @@ try:
             report[name]['contacts'] = r.get('contacts', [])[:4]
 except Exception as exc:  # report and continue: the asset is still useful
     report['error'] = repr(exc)
+report.update(lids.check(globals(), [bonnet, boot]))
 print('CLEARANCE', json.dumps(report))
 (out / 'clearance.json').write_text(json.dumps(report, indent=1))
 

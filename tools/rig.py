@@ -680,12 +680,13 @@ if CAR:
         clip(f'Door_{d}_Open', 30, ch)
         opened += ch
     clip('Doors_Open', 30, opened)
-    # Bonnet, boot or tailgate: the model says how far each one opens, turning about +y.
-    for o in [o for n, o in objects.items() if n in ('Bonnet_hinge', 'Boot_hinge', 'Tailgate_hinge')]:
+    # Bonnet, boot, tailgate or rear-glass hatch: the model says how far each one opens. It turns about the y axis of its own
+    # hinge node, which lies across the car unless the model stood it upright for a side-hinged tailgate.
+    for o in [o for n, o in objects.items() if n in ('Bonnet_hinge', 'Boot_hinge', 'Tailgate_hinge', 'Hatch_hinge')]:
         label, turn = o.name[:-6], float(o['turn'])
         del o['turn']
         mine = under(o)
-        a, n, rest = widest(mine, near(mine, [k for k in everything if k not in mine]), W[o.name].translation, (0, 1, 0),
+        a, n, rest = widest(mine, near(mine, [k for k in everything if k not in mine]), W[o.name].translation, W[o.name].to_3x3().normalized() @ Vector((0, 1, 0)),
                             [turn * f for f in (.06, .15, .3, .45, .6, .75, .9, 1)])
         report['moving'][o.name] = {'turn': a, 'new_contacts': n, 'at_rest': rest}
         if abs(a) < 30:

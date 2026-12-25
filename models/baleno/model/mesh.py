@@ -28,14 +28,47 @@ DARK = 10
 POOL = ThreadPoolExecutor(3)      # numpy lets go of the lock while it works
 
 
-def sample(fn, lo, hi):
+def sample(fn, lo, hi, reach=.030):
+    """Values on the grid. A look at every sixth point first shows where the surface can be; only the points
+    within reach of it are worked out in full, the rest keep the rough value (its sign is all that matters)."""
     xs, ys, zs = (np.arange(a, b + H, H) for a, b in zip(lo, hi))
-    vol = np.empty((len(xs), len(ys), len(zs)), np.float32)
-    Y, Z = ys[None, :, None], zs[None, None, :]
+    shape = len(xs), len(ys), len(zs)
+    if max(shape) < 60:
+        Y, Z = ys[None, :, None], zs[None, None, :]
+        return np.asarray(np.broadcast_to(fn(xs[:, None, None], Y, Z), shape), np.float32), np.array([xs[0], ys[0], zs[0]])
+    K = 6
+    cx, cy, cz = (np.arange(0, n + K, K) * H + a[0] for n, a in zip(shape, (xs, ys, zs)))
+    rough = np.empty((len(cx), len(cy), len(cz)), np.float32)
+
+    def plane(i):
+        rough[i:i + 6] = fn(cx[i:i + 6, None, None], cy[None, :, None], cz[None, None, :])
+    list(POOL.map(plane, range(0, len(cx), 6)))
+    near = np.abs(rough) < reach + K * H * .87
+    sign = rough < 0
+    for ax in range(3):                         # and wherever neighbours differ in sign
+        d = np.diff(sign, axis=ax)
+        a, b = [slice(None)] * 3, [slice(None)] * 3
+        a[ax], b[ax] = slice(0, -1), slice(1, None)
+        near[tuple(a)] |= d
+        near[tuple(b)] |= d
+    cell = near[:-1] | near[1:]
+    cell = cell[:, :-1] | cell[:, 1:]
+    cell = cell[:, :, :-1] | cell[:, :, 1:]
+    iy, iz = np.arange(shape[1]) // K, np.arange(shape[2]) // K
+    vol = np.empty(shape, np.float32)
 
     def slab(i):
-        vol[i:i + 12] = fn(xs[i:i + 12, None, None], Y, Z)
-    list(POOL.map(slab, range(0, len(xs), 12)))
+        for k in range(i, min(i + K, shape[0])):
+            vol[k] = rough[k // K][np.ix_(iy, iz)]
+        c = cell[i // K][np.ix_(iy, iz)]
+        q, r = np.nonzero(c)
+        n = min(i + K, shape[0]) - i
+        if len(q):
+            x = np.repeat(xs[i:i + n], len(q))
+            v = fn(x, np.tile(ys[q], n), np.tile(zs[r], n)).reshape(n, -1)
+            for k in range(n):
+                vol[i + k][q, r] = v[k]
+    list(POOL.map(slab, range(0, shape[0], K)))
     return vol, np.array([xs[0], ys[0], zs[0]])
 
 

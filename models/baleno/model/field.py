@@ -13,6 +13,7 @@ the skin through the solved camera.
 from pathlib import Path
 
 import numpy as np
+from numba import njit
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import spline_filter, map_coordinates
 
@@ -126,23 +127,31 @@ def lift(frame, pixels, depth=0., fn=None):
     return np.stack([x, np.abs(y), z], 1)
 
 
+@njit(nogil=True, cache=True)
+def _sd_poly(px, pz, q, out):
+    n = len(q)
+    for m in range(px.size):
+        x, z = px[m], pz[m]
+        d, s, j = 1e30, 1., n - 1
+        for i in range(n):
+            ex, ez = q[j, 0] - q[i, 0], q[j, 1] - q[i, 1]
+            wx, wz = x - q[i, 0], z - q[i, 1]
+            t = min(1., max(0., (wx * ex + wz * ez) / (ex * ex + ez * ez)))
+            bx, bz = wx - ex * t, wz - ez * t
+            d = min(d, bx * bx + bz * bz)
+            c1, c2, c3 = z >= q[i, 1], z < q[j, 1], ex * wz > ez * wx
+            if (c1 and c2 and c3) or not (c1 or c2 or c3):
+                s = -s
+            j = i
+        out[m] = s * np.sqrt(d)
+
+
 def sd_poly(px, pz, pts):
-    pts = np.asarray(pts, float)
-    px, pz = np.broadcast_arrays(px, pz)
-    d = (px - pts[0, 0]) ** 2 + (pz - pts[0, 1]) ** 2
-    s = np.ones_like(d)
-    j = len(pts) - 1
-    for i in range(len(pts)):
-        ex, ez = pts[j] - pts[i]
-        wx, wz = px - pts[i, 0], pz - pts[i, 1]
-        t = np.clip((wx * ex + wz * ez) / (ex * ex + ez * ez), 0, 1)
-        bx, bz = wx - ex * t, wz - ez * t
-        d = np.minimum(d, bx * bx + bz * bz)
-        c1, c2, c3 = pz >= pts[i, 1], pz < pts[j, 1], ex * wz > ez * wx
-        flip = (c1 & c2 & c3) | (~c1 & ~c2 & ~c3)
-        s = np.where(flip, -s, s)
-        j = i
-    return s * np.sqrt(d)
+    """Signed distance to a closed outline (inside is negative)."""
+    px, pz = np.broadcast_arrays(np.asarray(px, float), np.asarray(pz, float))
+    out = np.empty(px.size)
+    _sd_poly(px.ravel(), pz.ravel(), np.ascontiguousarray(pts, dtype=np.float64), out)
+    return out.reshape(px.shape)
 
 
 def rounded(px, pz, pts, r):

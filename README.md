@@ -38,7 +38,7 @@ Press **Download** on the site for GLB, FBX, Blender, OBJ, STL or the light **Ga
 
 Run it locally with `python3 -m http.server -d site`. Test it with `npm install && npm test`.
 
-To rebuild a vehicle you need Python 3 with `numpy scipy scikit-image imageio`, Node 22+ and BlenderCLI: `cd models/nano && BLENDERCLI=/path/to/blender sh model/make.sh`. Results go to its `viewer/` folder.
+To rebuild a vehicle you need Python 3 with `numpy scipy scikit-image imageio numba`, Node 22+ and BlenderCLI: `cd models/nano && BLENDERCLI=/path/to/blender sh model/make.sh`. Results go to its `viewer/` folder.
 
 ## Lamps, moving parts and clips
 

@@ -92,6 +92,22 @@ export const VEHICLES = {
       ['Splendid silver', '#b8bbbd', '#a9adb0'],
     ],
   },
+  baleno: {
+    kind: 'car', name: 'Baleno', full: 'Maruti Suzuki Baleno', years: '2026 onwards', stage: '#b9c3cf', ink: 'dark',
+    file: 'baleno.glb', prefix: 'baleno-',
+    ...archives('baleno'),
+    tagline: 'The roomy premium hatchback, with its new three-bar face.',
+    halfLength: 2.0,
+    paints: [
+      ['Nexa blue', '#122c70', '#0a215f'],
+      ['Enigmatic teal green', '#0a8584', '#056f70'],
+      ['Opulent red', '#8e1118', '#7d0a10'],
+      ['Arctic white', '#f1f1ee', '#e8e8e4'],
+      ['Splendid silver', '#b8bbbd', '#a9adb0'],
+      ['Grandeur grey', '#54575b', '#424548'],
+      ['Bluish black', '#1b1f2a', '#0b0e16'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

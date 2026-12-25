@@ -181,6 +181,24 @@ VEHICLES = {
         wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1'], ['Rear wiper arm', 'Rear wiper blade', 'Rear wiper pivot']],
         sure=['LED projector headlamps, boomerang daytime lamps, LED fog lamps, mirror indicators and the red loop in the tail lamp are on the maker\'s photographs.'],
         guess=['In the tail lamp the upper clear part is taken as the reversing lamp and the lower strip as the indicator.']),
+    'baleno': car(
+        tech='led', kelvin=6200, doors=['FL', 'FR', 'RL', 'RR'],
+        lamps=pair(lens('Head_{s}', 'Headlamp lens {s}'),
+                   lamp('HeadLow_{s}', 'Headlamp projector {s}', kind='low', lens='Head_{s}'),
+                   lamp('HeadHigh_{s}', 'Headlamp projector {s}', kind='high', lens='Head_{s}'),
+                   lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'),
+                   lens('Indicator_F{s}', 'Headlamp indicator {s}'), lamp('Indicator_F{s}', 'Headlamp indicator {s}', kind='indicator'))
+        + both('FogFront_{s}', 'Fog lamp {s}', 'fog') + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
+        + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'), *tail('Tail lamp gate {s}', '_Gate_{s}', mat='Tail lamp'),
+               lens('Indicator_R{s}', 'Tail lamp {s}', mat='Tail lamp clear', y=(.640, 9)),
+               lens('Reverse_{s}', 'Tail lamp {s}', mat='Tail lamp clear', y=(0, .640)),
+               lamp('Indicator_R{s}', part('Tail lamp {s}', mat='Tail lamp clear', y=(.640, 9)), kind='indicator'),
+               lamp('Reverse_{s}', part('Tail lamp {s}', mat='Tail lamp clear', y=(0, .640)), kind='reverse'))
+        + simple('BrakeHigh', 'High stop lamp', 'brake') + pair(lamp('Plate_{s}', 'Plate lamp {s}', kind='plate'))
+        + gauges('Tachometer', 'Speedometer'),
+        wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1'], ['Rear wiper arm', 'Rear wiper blade', 'Rear wiper pivot']],
+        sure=['LED projector headlamps, the three-cell daytime lamps, LED fog lamps, mirror indicators and the red C and lower bars of the tail lamps are on the maker\'s pictures.'],
+        guess=['The clear part of the tail lamp is split into indicator (outer) and reversing lamp (inner).']),
     'bullet': bike(
         gaiter_rides=True,
         tech='filament', kelvin=2900,

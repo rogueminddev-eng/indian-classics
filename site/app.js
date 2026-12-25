@@ -567,6 +567,12 @@ async function start() {
     ground.material.uniforms.strength.value = .82
     setLamps()
   }
+  // The glow follows the camera, so it is worked out again for every picture.
+  function aimGlow() {
+    if (!current) return
+    for (const lamps of Object.values(current.lamps)) for (const lamp of lamps)
+      if (lamp.glow?.visible) lamp.glow.material.opacity = lamp.strength * (.35 + .65 * night) * facing(lamp)
+  }
   // What the driver has switched on. signal is 'left', 'right', 'hazard' or null; blink is the flasher relay.
   const drivers = {high: false, brake: false, signal: null}
   let blink = true, flasher = 0
@@ -576,12 +582,12 @@ async function start() {
     const on = {position: lights, low_beam: lights, tail: lights, number_plate: lights, instruments: lights, high_beam: lights && drivers.high,
       brake: drivers.brake, left: blink && ['left', 'hazard'].includes(drivers.signal), right: blink && ['right', 'hazard'].includes(drivers.signal)}
     for (const [job, lamps] of Object.entries(current.lamps)) for (const lamp of lamps) {
-      const {node, glow, strength} = lamp
+      const {node, glow} = lamp
       node.scale.setScalar(on[job] ? 1 : 0)
       if (!glow) continue
       glow.visible = !!on[job]
-      glow.material.opacity = strength * (.35 + .65 * night) * facing(lamp)
     }
+    aimGlow()
     for (const m of Object.values(beamMaterials)) m.uniforms.power.value = night * (on.high_beam ? 1.55 : 1)
     for (const c of current.rig.children) if (c.userData.shared) c.scale.x = on.high_beam ? 1.6 : 1
   }
@@ -677,6 +683,7 @@ async function start() {
       if (current) setLids(current, lidProgress)
     }
     controls.update(dt)
+    aimGlow()
     renderer.render(scene, camera)
     if (transition || trip || paintFade || night !== nightGoal || controls.autoRotate || progress !== goal || lidProgress !== lidGoal || bounce) invalidate()
   }

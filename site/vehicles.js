@@ -108,6 +108,21 @@ export const VEHICLES = {
       ['Bluish black', '#1b1f2a', '#0b0e16'],
     ],
   },
+  creta: {
+    kind: 'car', name: 'Creta', full: 'Hyundai Creta', years: '2024 onwards', stage: '#c3cbc6', ink: 'dark',
+    file: 'creta.glb', prefix: 'creta-',
+    ...archives('creta'),
+    tagline: 'The family SUV with a light bar right across its nose.',
+    halfLength: 2.17,
+    paints: [
+      ['Starry night', '#1c2a4a', '#0f1b38', '#0f1b38'],
+      ['Atlas white', '#f1f1ee', '#e8e8e4', '#e8e8e4'],
+      ['Atlas white, black roof', 'linear-gradient(#17191d 0 42%, #f1f1ee 42%)', '#e8e8e4', '#101216'],
+      ['Robust emerald pearl', '#22382f', '#142a22', '#142a22'],
+      ['Titan grey', '#6b6e70', '#54575a', '#54575a'],
+      ['Titanium black', '#1a1b1d', '#0c0d0f', '#0c0d0f'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

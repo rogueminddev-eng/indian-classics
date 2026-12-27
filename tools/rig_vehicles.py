@@ -199,6 +199,23 @@ VEHICLES = {
         wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1'], ['Rear wiper arm', 'Rear wiper blade', 'Rear wiper pivot']],
         sure=['LED projector headlamps, the three-cell daytime lamps, LED fog lamps, mirror indicators and the red C and lower bars of the tail lamps are on the maker\'s pictures.'],
         guess=['The clear part of the tail lamp is split into indicator (outer) and reversing lamp (inner).']),
+    'creta': car(
+        tech='led', kelvin=6200, doors=['FL', 'FR', 'RL', 'RR'],
+        lamps=pair(lens('Head_{s}', 'Low lamp lens {s}'),
+                   lamp('HeadLow_{s}', 'Headlamp low {s}', kind='low', lens='Head_{s}'),
+                   lamp('HeadHigh_{s}', 'Headlamp high {s}', kind='high', lens='Head_{s}'),
+                   lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'),
+                   lens('Indicator_F{s}', 'Headlamp indicator {s}'), lamp('Indicator_F{s}', 'Headlamp indicator {s}', kind='indicator'))
+        + simple('Position_Bar', 'Nose light bar', 'drl') + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
+        + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'), *tail('Tail lamp gate {s}', '_Gate_{s}', mat='Tail lamp'),
+               lens('Indicator_R{s}', 'Tail lamp {s}', mat='Indicator'), lens('Indicator_Gate_{s}', 'Tail lamp gate {s}', mat='Indicator'),
+               lamp('Indicator_R{s}', part('Tail lamp {s}', mat='Indicator'), kind='indicator'),
+               lamp('Indicator_Gate_{s}', part('Tail lamp gate {s}', mat='Indicator'), kind='indicator'))
+        + simple('BrakeHigh', 'High stop lamp', 'brake') + pair(lamp('Plate_{s}', 'Plate lamp {s}', kind='plate'))
+        + gauges('Tachometer', 'Speedometer'),
+        wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1'], ['Rear wiper arm', 'Rear wiper blade', 'Rear wiper pivot']],
+        sure=['The light bar across the nose, the L- and C-shaped daytime lamps, the square headlamps in the bumper, the mirror indicators and the red line across the tailgate are on the maker\'s pictures.'],
+        guess=['The upper half of each square headlamp is taken as low beam and the lower half as high beam.', 'The dark cells under the red blocks of the tail lamps are taken as the indicators; no reversing lamp could be made out, so none is modelled.']),
     'bullet': bike(
         gaiter_rides=True,
         tech='filament', kelvin=2900,

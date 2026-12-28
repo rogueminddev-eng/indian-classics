@@ -680,18 +680,24 @@ if CAR:
         clip(f'Door_{d}_Open', 30, ch)
         opened += ch
     clip('Doors_Open', 30, opened)
-    # Bonnet, boot or tailgate: the model says how far each one opens, turning about +y.
-    for o in [o for n, o in objects.items() if n in ('Bonnet_hinge', 'Boot_hinge', 'Tailgate_hinge')]:
+    # Bonnet, boot, tailgate or rear-glass hatch: the model says how far each one opens. It turns about the y axis of its own
+    # hinge node, which lies across the car unless the model stood it upright for a side-hinged tailgate.
+    for o in [o for n, o in objects.items() if n in ('Bonnet_hinge', 'Boot_hinge', 'Tailgate_hinge', 'Hatch_hinge')]:
         label, turn = o.name[:-6], float(o['turn'])
         del o['turn']
         mine = under(o)
-        a, n, rest = widest(mine, near(mine, [k for k in everything if k not in mine]), W[o.name].translation, (0, 1, 0),
+        # A lid marked 'after' another may only open once that one is out of the way, as a rear glass behind a spare wheel.
+        after, away = o.get('after'), []
+        if after:
+            del o['after']
+            away = under(objects[after + '_hinge'])
+        a, n, rest = widest(mine, near(mine, [k for k in everything if k not in mine and k not in away]), W[o.name].translation, W[o.name].to_3x3().normalized() @ Vector((0, 1, 0)),
                             [turn * f for f in (.06, .15, .3, .45, .6, .75, .9, 1)])
         report['moving'][o.name] = {'turn': a, 'new_contacts': n, 'at_rest': rest}
         if abs(a) < 30:
             warn(f'{label} left shut: only {a} degrees before it touches')
             continue
-        lids[label] = {'node': o.name, 'turn': round(a, 1)}
+        lids[label] = {'node': o.name, 'turn': round(a, 1), **({'after': after} if after else {})}
         clip(label + '_Open', 36, [swing(o, (0, 1, 0), a)])
     # Suspension: how far each wheel can rise before the tyre meets the body.
     travel = .06
@@ -729,7 +735,7 @@ if CAR:
         obs = [N[n] for n in names]
         P = np.concatenate([points(o, np.array(W[o.name])) for o in obs])
         behind = P[:, 0].mean() < 0
-        glass = [o for o in everything if re.match('Glass|Tailgate_glass', o.name)]
+        glass = [o for o in everything if re.match('Glass|Tailgate_glass|Hatch_glass', o.name)]
         G = np.concatenate([points(o, np.array(W[o.name])) for o in glass])
         lo, hi = P.min(0), P.max(0)
         g = G[(G[:, 0] < -.3 if behind else G[:, 0] > .1) & (G[:, 1] > lo[1] - .05) & (G[:, 1] < hi[1] + .05) & (np.abs(G[:, 1]) < .45)]

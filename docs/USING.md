@@ -54,7 +54,7 @@ This way of switching needs nothing special from the program that opens the file
 | `Axle_FL` … `Axle_RR`, or `Axle_F`, `Axle_R` | its own Z in GLB | Angle in radians = distance ÷ wheel radius, negative to roll forward |
 | `Steer_FL`, `Steer_FR` | its own Y in GLB | Cars. Carries the axle, so a wheel can steer and spin at once |
 | `Suspension_FL` … | moves along Y | Cars. Carries the steering and the axle |
-| `Bonnet_hinge`, `Boot_hinge`, `Tailgate_hinge` | its own Z in GLB | Cars, where they open. The angle is in the facts under `lids` |
+| `Bonnet_hinge`, `Boot_hinge`, `Tailgate_hinge`, `Hatch_hinge` | its own Z in GLB | Cars, where they open. The angle is in the facts under `lids` |
 | `Suspension_F` | slides along the fork | Bikes. Carries the fork legs, mudguard and front wheel |
 | `Suspension_R` | its own Z in GLB | Bikes. The rear arm, with the wheel and chain |
 | `Shock_L`, `Shock_R` or `Shock`, with `…_lower` and `…_spring` | see the clip | Bikes. They follow the rear arm, so move them with the clip |
@@ -78,7 +78,7 @@ The chain is four pieces. Each moves by one pair of links and then jumps back, w
 | `Wheels_Roll` | yes | One turn of the wheels |
 | `Steer_Left`, `Steer_Right` | | From straight ahead to full lock |
 | `Door_FL_Open` …, `Doors_Open` | | Play backwards to close |
-| `Bonnet_Open`, `Boot_Open`, `Tailgate_Open` | | Cars, where they open. Play backwards to close |
+| `Bonnet_Open`, `Boot_Open`, `Tailgate_Open`, `Hatch_Open` | | Cars, where they open. Play backwards to close. A lid with `after` in the facts opens only once the named one is open |
 | `Suspension_Bounce` | | The wheels rise and fall under a still body. To keep them on the road, lower the vehicle by the same amount |
 | `Chain_Run` | yes | Bikes. The chain moves on by one pair of links |
 | `Wipers_Sweep` | yes | Only where the wipers can sweep the glass |

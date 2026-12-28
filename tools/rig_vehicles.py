@@ -216,6 +216,22 @@ VEHICLES = {
         wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1'], ['Rear wiper arm', 'Rear wiper blade', 'Rear wiper pivot']],
         sure=['The light bar across the nose, the L- and C-shaped daytime lamps, the square headlamps in the bumper, the mirror indicators and the red line across the tailgate are on the maker\'s pictures.'],
         guess=['The upper half of each square headlamp is taken as low beam and the lower half as high beam.', 'The dark cells under the red blocks of the tail lamps are taken as the indicators; no reversing lamp could be made out, so none is modelled.']),
+    'elantra': car(
+        tech='led', kelvin=6200, doors=['FL', 'FR', 'RL', 'RR'],
+        lamps=pair(lens('Head_{s}', 'Headlamp lens {s}'),
+                   lamp('HeadLow_{s}', 'Headlamp low {s}', kind='low', lens='Head_{s}'),
+                   lamp('HeadHigh_{s}', 'Headlamp high {s}', kind='high', lens='Head_{s}'),
+                   lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'),
+                   lens('Indicator_F{s}', 'Corner lamp {s}'), lamp('Indicator_F{s}', 'Corner lamp {s}', kind='indicator'))
+        + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
+        + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'), *tail('Tail lamp boot {s}', '_Boot_{s}', mat='Tail lamp'),
+               lens('Indicator_R{s}', 'Tail lamp {s}', mat='Headlamp'), lamp('Indicator_R{s}', part('Tail lamp {s}', mat='Headlamp'), kind='indicator'))
+        + both('Reverse_{s}', 'Reversing lamp {s}', 'reverse')
+        + simple('BrakeHigh', 'High stop lamp', 'brake') + pair(lamp('Plate_{s}', 'Plate lamp {s}', kind='plate'))
+        + gauges('Tachometer', 'Speedometer'),
+        wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1']],
+        sure=['The four-lens LED headlamps, the daytime lamps that hook round them, the lamps in the corner triangles, the mirror indicators and the split tail lamps are on the maker\'s pictures.'],
+        guess=['The two outer headlamp lenses are taken as low beam and the two inner ones as high beam.', 'The lamps in the corner triangles are taken as the front indicators, and the clear part low in each outer tail lamp as the rear one.', 'The rear fog lamps in the bumper stay unlit.']),
     'bullet': bike(
         gaiter_rides=True,
         tech='filament', kelvin=2900,

@@ -7,7 +7,7 @@
   },
   {
    "label": "Width",
-   "model": 1.848,
+   "model": 1.846,
    "real": 1.804
   },
   {
@@ -23,7 +23,7 @@
  ],
  "figures": [
   {
-   "value": "1.91 M",
+   "value": "1.99 M",
    "label": "triangles in the web model"
   },
   {
@@ -35,7 +35,7 @@
    "label": "wheel positions clear the arches"
   },
   {
-   "value": "232",
+   "value": "236",
    "label": "named parts"
   }
  ]

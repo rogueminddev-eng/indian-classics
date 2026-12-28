@@ -256,12 +256,12 @@ def flank(x, y, z, f):
     x, z, ay = (np.broadcast_to(a, f.shape)[m] for a in (x, z, ay))
     u, v, _ = shot(6, x, ay, z)
     w = v - crease_v(u)
-    g = .0075 * sstep(-.6, 2.2, w) * sstep(34, 4, w) * sstep(782, 850, u) * (1 - .55 * sstep(1190, 1300, u))
+    g = .0075 * sstep(-.8, 2.4, w) * sstep(34, 4, w) * sstep(782, 850, u) * (1 - .55 * sstep(1190, 1300, u))
     r = v - ridge_v(u)
-    span = sstep(812, 828, u) * sstep(1116, 1092, u)
+    span = sstep(812, 872, u) * sstep(1116, 1056, u)
     g = g - .015 * sstep(-24, -1.5, r) * sstep(8.5, .5, r) * span
     q = rounded(u, v, *INSERT)
-    g = g + .006 * sstep(.8, -.8, q) - .0035 * sstep(1.9, 1.0, q) * sstep(.2, 1.0, q) * sstep(3, 7, r)
+    g = g + .006 * sstep(.8, -.8, q) - .0015 * sstep(1.9, 1.0, q) * sstep(.2, 1.0, q) * sstep(3, 7, r)
     f[m] = f[m] + g
     return f
 

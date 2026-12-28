@@ -72,7 +72,43 @@ def trace(cut, x0, x1, step=.012):
     return np.hstack([rows[0], nrm, rows[1], rows[2], rows[3]]).round(5).tolist()
 
 
-out = {'screen': trace(F.screen_cut, 1.75, .1), 'backlight': trace(F.backlight_cut, -2.1, -1.45)}
+def door_strip(ol, pillar=False, step=.012, depth=F.SHELL + .0115):
+    """The middle line of the rubber strip that closes a door gap from inside: along the door's outline, behind both panels."""
+    xs, zs = np.linspace(-1.4, .95, 588), np.linspace(.28, 1.60, 331)
+    X, Z = np.meshgrid(xs, zs, indexing='ij')
+    c = max(find_contours(F.rounded(X, Z, *ol), 0), key=len)
+    q = np.stack([np.interp(c[:, 0], range(588), xs), np.interp(c[:, 1], range(331), zs)], 1)
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
+    s = np.linspace(0, d[-1], int(d[-1] / step) + 1)[:-1]
+    x, z = (np.interp(s, d, q[:, k]) for k in (0, 1))
+    y = F.half_width(x, z)
+    # Between the doors the strip widens into the door pillar, which shows when both stand open.
+    wide = np.full(len(x), .0115)
+    if pillar:
+        b = np.array(sorted(F._B, key=lambda p: p[1]))
+        on = np.abs(x - np.interp(z, b[:, 1], b[:, 0])) < .012
+        wide = np.where(on & (z > .40) & (z < 1.47), .042, wide)
+        for _ in range(6):
+            wide = (np.roll(wide, 1) + 2 * wide + np.roll(wide, -1)) / 4
+    # Where the doors are pressed inwards (the shoulder line, the handle bowls) the strip steps back with them.
+    sunk = np.max([F.solid(x + a, F.half_width(x + a, z + b), z + b) for a in np.linspace(-1, 1, 9 if pillar else 5) * (.046 if pillar else .014) for b in (-.008, 0, .008)], axis=0)
+    sunk = np.clip(np.max([np.roll(sunk, k) for k in range(-3, 4)], axis=0), 0, .02)
+    for _ in range(4):
+        sunk = np.maximum(sunk, (np.roll(sunk, 1) + 2 * sunk + np.roll(sunk, -1)) / 4)
+    e = .004
+    g = np.stack([F.lower_outer(x + a, y + b, z + c) - F.lower_outer(x - a, y - b, z - c) for a, b, c in np.eye(3) * e], 1)
+    g /= np.linalg.norm(g, axis=1)[:, None]
+    for _ in range(6):
+        g = (np.roll(g, 1, 0) + 2 * g + np.roll(g, -1, 0)) / 4
+        y = (np.roll(y, 1) + 2 * y + np.roll(y, -1)) / 4
+    g /= np.linalg.norm(g, axis=1)[:, None]
+    # The gap is cut straight across the car, so the strip sits straight behind it even where the frame leans in.
+    y = y - np.minimum((depth + sunk) / np.maximum(g[:, 1], .3), .07)
+    return np.hstack([np.stack([x, y, z], 1), g, wide[:, None]]).round(5).tolist()
+
+
+out = {'screen': trace(F.screen_cut, 1.75, .1), 'backlight': trace(F.backlight_cut, -2.1, -1.45),
+       'door_front': door_strip(F.FRONT_DOOR, True), 'door_rear': door_strip(F.REAR_DOOR)}
 for k in ('screen', 'backlight'):
     a = np.array(out[k])
     print(k, len(a), a[:, :3].min(0).round(3), a[:, :3].max(0).round(3), 'largest gap', np.linalg.norm(a[:, :3] - np.roll(a[:, :3], 1, 0), axis=1).max().round(4))

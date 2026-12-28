@@ -871,10 +871,14 @@ a = Vector(anchors['antenna'][:3])
 
 def fin(bm):
     rows = []
-    for t in np.linspace(0, 1, 13):                 # from the foot to the tip: a bowed front edge, a hollow back
-        x0, x1 = .086 - .030 * t - .092 * t ** 2.6, -.050 + .030 * t * (1 - t) * 1.6 - .016 * t ** 2
-        w = .026 * (1 - t) ** .75 + .0030
-        rows.append([bm.verts.new(a + Vector(((x0 + x1) / 2 + (x0 - x1) / 2 * cos(q_), w * copysign(abs(sin(q_)) ** .9, sin(q_)) * (1 - .35 * cos(q_)), -.008 + .076 * t))) for q_ in np.linspace(0, 2 * pi, 28, endpoint=False)])
+    for t in np.linspace(0, 1, 13):                 # from the foot to the tip: a bowed front edge, a blunt top that droops to the back
+        x0, x1 = .065 - .126 * t ** 1.25, -.112 - .022 * t ** 3
+        w = .026 * (1 - t) ** .75 + .0034
+        ring = []
+        for q_ in np.linspace(0, 2 * pi, 28, endpoint=False):
+            back = (1 - cos(q_)) / 2
+            ring.append(bm.verts.new(a + Vector(((x0 + x1) / 2 + (x0 - x1) / 2 * cos(q_), w * copysign(abs(sin(q_)) ** .9, sin(q_)) * (1 - .35 * cos(q_)), -.008 + .078 * t - .013 * back * t ** 3 - .012 * back * (1 - t)))))
+        rows.append(ring)
     for r0, r1 in zip(rows[:-1], rows[1:]):
         for i in range(28):
             bm.faces.new((r0[i], r0[(i + 1) % 28], r1[(i + 1) % 28], r1[i]))
@@ -984,6 +988,12 @@ for key, nm in (('screen', 'Windscreen seal'), ('backlight', 'Rear window seal')
     ups = [Vector(a[3:6]) for a in q]
     mesh_object(nm, sweep([Vector(a[:3]) + n * .0004 for a, n in zip(q, ups)], superellipse(1, .0022, 2.6, 14), ups, closed=True, scale=[(a[6], 1) for a in q]), 'seal', sharp=70)
     mesh_object(nm + ' inner', sweep([Vector(a[7:10]) for a in q], superellipse(1, .0050, 2.6, 12), ups, closed=True, scale=[(a[10], 1) for a in q]), 'seal', sharp=70)
+
+# A dark rubber strip closes each door gap from inside, just behind the panels, as the real seal does.
+for key, nm in (('door_front', 'Door seal front'), ('door_rear', 'Door seal rear')):
+    for sy, s in ((1, ' L'), (-1, ' R')):
+        ups = [Vector((a[3], sy * a[4], a[5])) for a in seals[key]]
+        mesh_object(nm + s, sweep([Vector((a[0], sy * a[1], a[2])) for a in seals[key]], superellipse(1, .0026, 3, 12), ups, closed=True, scale=[(a[6], 1) for a in seals[key]]), 'tyre', sharp=60)
 
 bpy.context.view_layer.update()
 lids.ride(tailgate, 'Rear window seal*', 'Tail lamp gate*', 'Badge rear*', 'Rear camera', 'Badge nexon', 'High stop lamp')

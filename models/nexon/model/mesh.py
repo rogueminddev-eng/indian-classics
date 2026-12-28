@@ -201,29 +201,38 @@ def skin(x, y, z):
     # The black upper body, the bar across the nose, the band across the tail and the plastic low down.
     m[F.black_top_sd(x, y, z) < 0] = TOP
     low = z < .86
-    dark = front & low & (F.dark_front_sd(x, y, z) < 0) | back & low & (F.dark_rear_sd(x, y, z) < 0)
-    dark |= (ay > .62) & (F.clad_sd(x, y, z) < 0)
+    dark = front & low & (F.dark_front_sd(x, y, z) < .0015) | back & low & (F.dark_rear_sd(x, y, z) < .0015)
+    dark |= (ay > .62) & (F.clad_sd(x, y, z) < .0025)
     dark |= (ay > .55) & (z < F.sill_z(x)) & (np.abs(x) < 1.1)
     m[dark] = PANEL
-    m[front & low & (F.fang_sd(x, y, z) < 0)] = PAINT
-    m[(ay > .70) & (np.abs(x) < 1.1) & (z < .62) & (F.insert_sd(x, y, z) < 0)] = GLOSS
+    m[front & low & (F.fang_sd(x, y, z) < -.0015)] = PAINT
+    # Every gloss-black area has a matte rim over its fold: a glossy one mirrors the sky in small bright teeth.
+    strip = np.where((ay > .70) & (np.abs(x) < 1.1) & (z < .62), F.insert_sd(x, y, z), 1.)
+    m[strip < .0046] = GLOSS
+    m[np.abs(strip) < .0046] = SEAL
     bar, band, tail = F.panel_sd(x, y, z), F.band_sd(x, y, z), F.tail_sd(x, y, z)
-    m[back & (z < 1.18) & (z > .85) & (band < 0)] = GLOSS
-    m[front & (z > .82) & (bar < .0010)] = GLOSS
+    m[back & (z < 1.18) & (z > .85) & (band < .0030)] = GLOSS
+    m[back & (z < 1.18) & (z > .85) & (np.abs(band) < .0030)] = SEAL
+    m[front & (z > .82) & (bar < .0036)] = GLOSS
+    m[front & (z > .82) & (np.abs(bar) < .0036)] = SEAL
     m[(ay > .60) & (x > 1.38) & (z < .93) & (z > .74) & (np.abs(F.seam_front(x, z)) < t) & ~dark & (F.pod_sd(x, y, z) > .004)] = SEAL
-    m[(ay > .60) & (x < -1.40) & (z < 1.0) & (z > .72) & (np.abs(F.seam_rear(x, z)) < t) & ~dark & (tail > 0)] = SEAL
-    m[back & (z > .85) & (np.abs(tail) < .0014)] = SEAL
-    m[F.side_cut(x, y, z, F.DLO) < .001] = GLOSS
-    m[F.screen_edge(x, y, z) < .001] = DARK        # printed black border of the bonded glass
-    m[(F.screen_edge(x, y, z) < .001) & (x > F.cowl_x(y) - .115)] = SEAL
-    m[F.backlight_edge(x, y, z) < .001] = GLOSS
+    m[(ay > .60) & (x < -1.40) & (z < 1.0) & (z > .72) & (np.abs(F.seam_rear(x, z)) < t) & ~dark & (tail > .003)] = SEAL
+    m[back & (z > .85) & (tail > -.0014) & (tail < .0030)] = SEAL
+    dlo = F.side_cut(x, y, z, F.DLO)
+    m[dlo < .0036] = GLOSS
+    m[(np.abs(dlo) < .0036) | (dlo < 0) & (F.side_windows(x, y, z) < .0042)] = SEAL
+    m[F.screen_edge(x, y, z) < .0032] = DARK        # printed black border of the bonded glass
+    m[(F.screen_edge(x, y, z) < .0032) & (x > F.cowl_x(y) - .115)] = SEAL
+    pane = F.backlight_edge(x, y, z)
+    m[pane < .0036] = GLOSS
+    m[np.abs(pane) < .0036] = SEAL
     m[back & low & (F.groove_sd(x, y, z) < 0)] = BLACK
     deep = so < -.0095
     pod = F.pod_sd(x, y, z)
-    m[front & low & (pod < .0005)] = PANEL
+    m[front & low & (pod < .0025)] = PANEL
     m[front & low & deep & ((F.open_up_sd(x, y, z) < .004) | (F.open_low_sd(x, y, z) < .004))] = BLACK
-    m[front & (z > .72) & (so < -.0012) & (np.abs(F.bonnet_region(x, y, z)) < .0045)] = SEAL        # the dark shut line
-    m[back & low & (F.pod_rear_sd(x, y, z) < .0005)] = PANEL
+    m[(x > .95) & (z > .72) & (so < -.0012) & (np.abs(F.bonnet_region(x, y, z)) < .0045)] = SEAL        # the dark shut line
+    m[back & low & (F.pod_rear_sd(x, y, z) < .0025)] = PANEL
     gap = (so < -.0014) & (so > -.012)            # shut lines read as thin dark lines, not as bright edges
     for ol in (F.FRONT_DOOR, F.REAR_DOOR):
         m[gap & (ay > .40) & (np.abs(F.rounded(x, z, *ol)) < .0055)] = SEAL
@@ -232,8 +241,15 @@ def skin(x, y, z):
     m[(z < .30) & (np.abs(x) < 1.0) & (ay < .80)] = BLACK
     hole = front & ((bar < .010) | (pod < .010) | (F.open_up_sd(x, y, z) < .010) | (F.open_low_sd(x, y, z) < .010)) | back & ((tail < .010) | (F.pod_rear_sd(x, y, z) < .010) | (F.plate_bay_sd(x, y, z) < .010))
     rim = inner & ~hole
+    for hx, hz in F.HANDLES:                      # the finger bowls behind the door handles keep the paint
+        rim &= ~((ay > .6) & (so > -.026) & (np.hypot((x - hx) / .098, (z - hz + .07 * (x - hx)) / .048) < 1))
     m[rim] = TRIM
     m[rim & (x > .95) & (z < 1.10)] = PAINT       # under the bonnet
+    # Both walls of every gap are dark right through the panel, so no lit edge shows in it.
+    for ol in (F.FRONT_DOOR, F.REAR_DOOR):
+        m[(so < -.0014) & (so > -.034) & (ay > .40) & (np.abs(F.rounded(x, z, *ol)) < .0075)] = SEAL
+    m[(so < -.0012) & (so > -.034) & (x > .95) & (z > .72) & (np.abs(F.bonnet_region(x, y, z)) < .0075)] = SEAL
+    m[(so < -.0014) & (so > -.034) & back & (np.abs(F.tailgate_region(x, y, z)) < .0075)] = SEAL
     return m
 
 

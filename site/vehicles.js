@@ -108,6 +108,21 @@ export const VEHICLES = {
       ['Bluish black', '#1b1f2a', '#0b0e16'],
     ],
   },
+  xuv7xo: {
+    kind: 'car', name: 'XUV 7XO', full: 'Mahindra XUV 7XO', years: '2026 onwards', stage: '#c9c4bb', ink: 'dark',
+    file: 'xuv7xo.glb', prefix: 'xuv7xo-',
+    ...archives('xuv7xo'),
+    tagline: 'The seven-seat SUV that took over from the XUV700.',
+    halfLength: 2.35,
+    paints: [
+      ['Ruby velvet', '#7a0f1c', '#5c0a14'],
+      ['Desert myst', '#b9a688', '#a59170'],
+      ['Everest white', '#f0f0ec', '#e6e6e1'],
+      ['Nebula blue', '#1d3557', '#142845'],
+      ['Galaxy grey', '#5a5d61', '#474a4e'],
+      ['Stealth black', '#17181a', '#0c0d0f'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

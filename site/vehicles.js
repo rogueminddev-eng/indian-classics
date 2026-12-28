@@ -139,6 +139,22 @@ export const VEHICLES = {
       ['Stealth black', '#17181a', '#08090a'],
     ],
   },
+  nexon: {
+    kind: 'car', name: 'Nexon', full: 'Tata Nexon', years: '2023 onwards', stage: '#c4c3ba', ink: 'dark',
+    file: 'nexon.glb', prefix: 'nexon-',
+    ...archives('nexon'),
+    tagline: 'The compact SUV with a coupé roof, in its slim-lamped face-lift.',
+    halfLength: 2.0,
+    paints: [
+      ['Grassland beige, black roof', 'linear-gradient(#17191d 0 42%, #b3a684 42%)', '#7d745a', '#101216'],
+      ['Daytona grey, black roof', 'linear-gradient(#17191d 0 42%, #5b6065 42%)', '#474b50', '#101216'],
+      ['Pristine white, black roof', 'linear-gradient(#17191d 0 42%, #efeee9 42%)', '#e6e4de', '#101216'],
+      ['Royal blue, black roof', 'linear-gradient(#17191d 0 42%, #1f3f86 42%)', '#143070', '#101216'],
+      ['Ocean blue, black roof', 'linear-gradient(#17191d 0 42%, #1f5c78 42%)', '#134a63', '#101216'],
+      ['Pure grey, black roof', 'linear-gradient(#17191d 0 42%, #8f979b 42%)', '#7d868b', '#101216'],
+      ['Dark edition black', '#17191c', '#07080a', '#07080a'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

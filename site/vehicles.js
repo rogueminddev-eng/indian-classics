@@ -123,6 +123,22 @@ export const VEHICLES = {
       ['Titanium black', '#1a1b1d', '#0c0d0f', '#0c0d0f'],
     ],
   },
+  thar: {
+    kind: 'car', name: 'Thar', full: 'Mahindra Thar', years: '2025 onwards', stage: '#c9bfae', ink: 'dark',
+    file: 'thar.glb', prefix: 'thar-', doors: ['FL', 'FR'],
+    ...archives('thar'),
+    tagline: 'The three-door off-roader, with its spare wheel on a side-hinged tailgate.',
+    halfLength: 2.05,
+    paints: [
+      ['Deep forest', '#2b3a30', '#1a2a20'],
+      ['Tango red', '#a3141b', '#8c0c12'],
+      ['Battleship grey', '#6d7274', '#5b6062'],
+      ['Jeans blue', '#2f4a66', '#213c58'],
+      ['Everest white', '#efefec', '#e6e6e2'],
+      ['Galaxy grey', '#3f434a', '#2f333a'],
+      ['Stealth black', '#17181a', '#08090a'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

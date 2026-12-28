@@ -184,6 +184,22 @@ export const VEHICLES = {
       ['Phantom black', '#17181a', '#0a0b0d'],
     ],
   },
+  punchev: {
+    kind: 'car', name: 'Punch EV', full: 'Tata Punch EV', years: '2026 onwards', stage: '#b7cfc4', ink: 'dark',
+    file: 'punchev.glb', prefix: 'punchev-',
+    ...archives('punchev'),
+    tagline: 'The small electric SUV that charges through its nose.',
+    halfLength: 1.94,
+    paints: [
+      ['Empowered oxide, black roof', 'linear-gradient(#17191d 0 42%, #dcddd2 42%)', '#cfd0c4', '#101216'],
+      ['Fearless yellow, black roof', 'linear-gradient(#17191d 0 42%, #d3c22a 42%)', '#c4b216', '#101216'],
+      ['Caramel, black roof', 'linear-gradient(#17191d 0 42%, #c9741a 42%)', '#b8620d', '#101216'],
+      ['Supernova copper, black roof', 'linear-gradient(#17191d 0 42%, #6e2320 42%)', '#5c1815', '#101216'],
+      ['Bengal rouge, black roof', 'linear-gradient(#17191d 0 42%, #b0161f 42%)', '#980d16', '#101216'],
+      ['Pure grey, black roof', 'linear-gradient(#17191d 0 42%, #8f979b 42%)', '#7d868b', '#101216'],
+      ['Pristine white, black roof', 'linear-gradient(#17191d 0 42%, #efeee9 42%)', '#e6e4de', '#101216'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

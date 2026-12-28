@@ -247,6 +247,24 @@ VEHICLES = {
         wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1']],
         sure=['The projector headlamps low in the bumper, the slim daytime lamps, LED fog lamps, mirror indicators and the red line joining the tail lamps are on the maker\'s pictures.'],
         guess=['The slatted outer end of each daytime lamp is taken as the front indicator; on the car the whole strip sweeps.', 'The clear part of the lamp in the rear bumper is split into indicator (above) and reversing lamp (below).']),
+    'xuv7xo': car(
+        tech='led', kelvin=6200, doors=['FL', 'FR', 'RL', 'RR'],
+        lamps=pair(lens('Head_{s}', 'Headlamp lens {s}'),
+                   lamp('HeadLow_{s}', 'Headlamp projector {s}', kind='low', lens='Head_{s}'),
+                   lamp('HeadHigh_{s}', 'Headlamp high {s}', kind='high', lens='Head_{s}'),
+                   lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'),
+                   lamp('Position_Cells_{s}', 'Headlamp cells {s}', kind='drl'),
+                   lens('Indicator_F{s}', 'Headlamp indicator {s}'), lamp('Indicator_F{s}', 'Headlamp indicator {s}', kind='indicator'))
+        + both('FogFront_{s}', 'Fog lamp {s}', 'fog') + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
+        + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'), *tail('Tail lamp gate {s}', '_Gate_{s}', mat='Tail lamp'),
+               lens('Indicator_R{s}', 'Tail lamp {s}', mat='Tail lamp clear'), lens('Reverse_{s}', 'Tail lamp gate {s}', mat='Tail lamp clear'),
+               lamp('Indicator_R{s}', part('Tail lamp {s}', mat='Tail lamp clear'), kind='indicator'),
+               lamp('Reverse_{s}', part('Tail lamp gate {s}', mat='Tail lamp clear'), kind='reverse'))
+        + simple('BrakeHigh', 'High stop lamp', 'brake') + pair(lamp('Plate_{s}', 'Plate lamp {s}', kind='plate'))
+        + [lamp('Dial', 'Driver display', 'Touch screen display', 'Passenger display', kind='window'), lamp('Dial_Marks', 'Screen marks', kind='dial')],
+        wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1'], ['Rear wiper arm', 'Rear wiper blade', 'Rear wiper pivot']],
+        sure=['The twin projectors with a bright U under each, the hooked daytime lamps, the twin fog lamps, the mirror indicators and the red arrows of the tail lamps are in the maker\'s brochure.'],
+        guess=['The outer projector is the low beam and the inner one the high beam.', 'The honeycomb part of the tail lamp is split into indicator (on the body) and reversing lamp (on the tailgate).']),
     'bullet': bike(
         gaiter_rides=True,
         tech='filament', kelvin=2900,

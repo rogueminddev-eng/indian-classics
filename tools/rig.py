@@ -600,6 +600,10 @@ if CAR:
             hub = pivot(f'Steer_{c}', at, [], hub)
             steer_nodes.append(hub)
         place(ax, at, hub)
+        if objects.get(f'Caliper_{c}'):          # stays put while the wheel rolls, but steers and rides with its hub
+            cal = objects[f'Caliper_{c}']
+            cal.data.transform(at.inverted() @ W[cal.name])
+            place(cal, at, hub)
 else:
     for c in ('F', 'R'):
         wheels[c] = objects[f'Axle_{c}']

@@ -215,6 +215,22 @@ VEHICLES = {
         wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1']],
         sure=['The projector headlamps low in the bumper, the slim daytime lamps, LED fog lamps, mirror indicators and the red line joining the tail lamps are on the maker\'s pictures.'],
         guess=['The slatted outer end of each daytime lamp is taken as the front indicator; on the car the whole strip sweeps.', 'The clear part of the lamp in the rear bumper is split into indicator (above) and reversing lamp (below).']),
+    'punchev': car(
+        tech='led', kelvin=6200, doors=['FL', 'FR', 'RL', 'RR'],
+        lamps=pair(lens('Head_{s}', 'Projector lens {s}'),
+                   lamp('HeadLow_{s}', 'Headlamp projector {s}', kind='low', lens='Head_{s}'),
+                   lamp('HeadHigh_{s}', 'Headlamp projector {s}', 'Headlamp reflector {s}', kind='high', lens='Head_{s}'),
+                   lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'),
+                   lens('Indicator_F{s}', 'Headlamp branch {s}'), lamp('Indicator_F{s}', 'Headlamp branch {s}', kind='indicator'))
+        + both('FogFront_{s}', 'Fog lamp {s}', 'fog') + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
+        + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'), *tail('Tail lamp gate {s}', '_Gate_{s}', mat='Tail lamp'),
+               lens('Indicator_R{s}', 'Tail lamp {s}', mat='Tail lamp clear'), lamp('Indicator_R{s}', part('Tail lamp {s}', mat='Tail lamp clear'), kind='indicator'))
+        + simple('Reverse', 'Rear bumper lamp', 'reverse')
+        + simple('BrakeHigh', 'High stop lamp', 'brake') + pair(lamp('Plate_{s}', 'Plate lamp {s}', kind='plate'))
+        + gauges('Power meter', 'Speedometer'),
+        wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1'], ['Rear wiper arm', 'Rear wiper blade', 'Rear wiper pivot']],
+        sure=['The projector headlamps in the bumper pods, the daytime lamps with their short branch, the cornering fog lamps, mirror indicators and the red line across the tail are on the maker\'s pictures.'],
+        guess=['The short branch of each daytime lamp is taken as the front indicator; on the car the whole strip sweeps.', 'The clear block in each tail lamp is taken as the indicator and the lamp in the rear skid plate as the reversing lamp.']),
     'creta': car(
         tech='led', kelvin=6200, doors=['FL', 'FR', 'RL', 'RR'],
         lamps=pair(lens('Head_{s}', 'Low lamp lens {s}'),

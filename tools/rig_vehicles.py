@@ -232,6 +232,37 @@ VEHICLES = {
         wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1']],
         sure=['The four-lens LED headlamps, the daytime lamps that hook round them, the lamps in the corner triangles, the mirror indicators and the split tail lamps are on the maker\'s pictures.'],
         guess=['The two outer headlamp lenses are taken as low beam and the two inner ones as high beam.', 'The lamps in the corner triangles are taken as the front indicators, and the clear part low in each outer tail lamp as the rear one.', 'The rear fog lamps in the bumper stay unlit.']),
+    'thar': car(
+        tech='led', kelvin=6200, doors=['FL', 'FR'],
+        lamps=pair(lens('Head_{s}', 'Headlamp lens {s}'),
+                   lamp('HeadLow_{s}', 'Headlamp projector {s}', kind='low', lens='Head_{s}'),
+                   lamp('HeadHigh_{s}', 'Headlamp projector {s}', kind='high', lens='Head_{s}'),
+                   lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'))
+        + both('Indicator_F{s}', 'Wing lamp {s}', 'indicator') + both('Indicator_S{s}', 'Side indicator {s}', 'indicator')
+        + both('FogFront_{s}', 'Fog lamp outer {s}', 'fog') + both('FogCorner_{s}', 'Fog lamp inner {s}', 'fog')
+        + pair(*tail('Tail lamp {s}', '_{s}')) + both('Indicator_R{s}', 'Tail lamp indicator {s}', 'indicator')
+        + both('Reverse_{s}', 'Tail lamp lower cell {s}', 'reverse')
+        + simple('BrakeHigh', 'High stop lamp', 'brake') + pair(lamp('Plate_{s}', 'Plate lamp {s}', kind='plate'))
+        + gauges('Tachometer', 'Speedometer'),
+        wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1'], ['Rear wiper arm', 'Rear wiper blade', 'Rear wiper pivot']],
+        sure=['Round LED headlamps with a C-shaped daytime lamp, the square twin fog and cornering lamps, the amber lamps on the front flares and LED tail lamps are on the maker\'s pictures.'],
+        guess=['The clear bar in each front wing is taken as the front indicator, and the lower clear cell of the tail lamp as the reversing lamp.', 'The cornering lamps light with the fog lamps.']),
+    'nexon': car(
+        tech='led', kelvin=6200, doors=['FL', 'FR', 'RL', 'RR'],
+        lamps=pair(lens('Head_{s}', 'Projector lens {s}'),
+                   lamp('HeadLow_{s}', 'Headlamp projector {s}', kind='low', lens='Head_{s}'),
+                   lamp('HeadHigh_{s}', 'Headlamp projector {s}', kind='high', lens='Head_{s}'),
+                   lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'),
+                   lens('Indicator_F{s}', 'Headlamp cells {s}'), lamp('Indicator_F{s}', 'Headlamp cells {s}', kind='indicator'))
+        + both('FogFront_{s}', 'Fog lamp {s}', 'fog') + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
+        + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'), *tail('Tail lamp gate {s}', '_Gate_{s}', mat='Tail lamp'), *tail('Tail lamp slats {s}', '_Slats_{s}'),
+               lens('Indicator_R{s}', 'Rear bumper lamp {s}', z=(.710, 9)), lamp('Indicator_R{s}', part('Rear bumper lamp {s}', z=(.710, 9)), kind='indicator'),
+               lens('Reverse_{s}', 'Rear bumper lamp {s}', z=(0, .710)), lamp('Reverse_{s}', part('Rear bumper lamp {s}', z=(0, .710)), kind='reverse'))
+        + simple('BrakeHigh', 'High stop lamp', 'brake') + pair(lamp('Plate_{s}', 'Plate lamp {s}', kind='plate'))
+        + gauges('Tachometer', 'Speedometer'),
+        wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1']],
+        sure=['The projector headlamps low in the bumper, the slim daytime lamps, LED fog lamps, mirror indicators and the red line joining the tail lamps are on the maker\'s pictures.'],
+        guess=['The slatted outer end of each daytime lamp is taken as the front indicator; on the car the whole strip sweeps.', 'The clear part of the lamp in the rear bumper is split into indicator (above) and reversing lamp (below).']),
     'bullet': bike(
         gaiter_rides=True,
         tech='filament', kelvin=2900,

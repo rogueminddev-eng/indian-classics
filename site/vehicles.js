@@ -170,6 +170,20 @@ export const VEHICLES = {
       ['Stealth black', '#17181a', '#0c0d0f'],
     ],
   },
+  elantra: {
+    kind: 'car', name: 'Elantra', full: 'Hyundai Elantra', years: '2019 – 2022', stage: '#d3cdc6', ink: 'dark',
+    file: 'elantra.glb', prefix: 'elantra-',
+    ...archives('elantra'),
+    tagline: 'A long, low saloon with triangles for lamps.',
+    halfLength: 2.32,
+    paints: [
+      ['Marina blue', '#1c4f8c', '#0d3570'],
+      ['Fiery red', '#a8161c', '#8e0c14'],
+      ['Polar white', '#f1f1ee', '#e8e8e4'],
+      ['Typhoon silver', '#b4b7ba', '#a2a6aa'],
+      ['Phantom black', '#17181a', '#0a0b0d'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

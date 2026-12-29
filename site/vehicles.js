@@ -2,6 +2,7 @@
 // kind is 'car' or 'bike'; stage is the backdrop colour and ink the text on it ('light' or 'dark').
 // file is the web model. archives() adds the FBX, Blender and light ZIP files, which live on the repository's downloads branch
 // because together they are larger than a website here may be.
+// modern gives a car metallic paint, smoked glass and a crisper studio to reflect.
 // slide is how far sliding rear doors run: [metres back, metres out]. Bikes steer instead of opening doors, by 28 degrees or by their own lock.
 // A paint is [label, swatch, body colour, roof colour, plate colour]; roof and plate are optional.
 const ARCHIVES = 'https://raw.githubusercontent.com/rogueminddev-eng/indian-classics/downloads/'
@@ -78,7 +79,7 @@ export const VEHICLES = {
     ],
   },
   swift: {
-    kind: 'car', name: 'Swift', full: 'Maruti Suzuki Swift', years: '2024 onwards', stage: '#c9ccd1', ink: 'dark',
+    kind: 'car', modern: true, name: 'Swift', full: 'Maruti Suzuki Swift', years: '2024 onwards', stage: '#c9ccd1', ink: 'dark',
     file: 'swift.glb', prefix: 'swift-',
     ...archives('swift'),
     tagline: 'The hatchback India has been buying since 2005, in its fourth generation.',
@@ -93,7 +94,7 @@ export const VEHICLES = {
     ],
   },
   baleno: {
-    kind: 'car', name: 'Baleno', full: 'Maruti Suzuki Baleno', years: '2026 onwards', stage: '#b9c3cf', ink: 'dark',
+    kind: 'car', modern: true, name: 'Baleno', full: 'Maruti Suzuki Baleno', years: '2026 onwards', stage: '#b9c3cf', ink: 'dark',
     file: 'baleno.glb', prefix: 'baleno-',
     ...archives('baleno'),
     tagline: 'The roomy premium hatchback, with its new three-bar face.',
@@ -109,7 +110,7 @@ export const VEHICLES = {
     ],
   },
   creta: {
-    kind: 'car', name: 'Creta', full: 'Hyundai Creta', years: '2024 onwards', stage: '#c3cbc6', ink: 'dark',
+    kind: 'car', modern: true, name: 'Creta', full: 'Hyundai Creta', years: '2024 onwards', stage: '#c3cbc6', ink: 'dark',
     file: 'creta.glb', prefix: 'creta-',
     ...archives('creta'),
     tagline: 'The family SUV with a light bar right across its nose.',
@@ -123,22 +124,8 @@ export const VEHICLES = {
       ['Titanium black', '#1a1b1d', '#0c0d0f', '#0c0d0f'],
     ],
   },
-  elantra: {
-    kind: 'car', name: 'Elantra', full: 'Hyundai Elantra', years: '2019 – 2022', stage: '#d3cdc6', ink: 'dark',
-    file: 'elantra.glb', prefix: 'elantra-',
-    ...archives('elantra'),
-    tagline: 'A long, low saloon with triangles for lamps.',
-    halfLength: 2.32,
-    paints: [
-      ['Marina blue', '#1c4f8c', '#0d3570'],
-      ['Fiery red', '#a8161c', '#8e0c14'],
-      ['Polar white', '#f1f1ee', '#e8e8e4'],
-      ['Typhoon silver', '#b4b7ba', '#a2a6aa'],
-      ['Phantom black', '#17181a', '#0a0b0d'],
-    ],
-  },
   thar: {
-    kind: 'car', name: 'Thar', full: 'Mahindra Thar', years: '2025 onwards', stage: '#c9bfae', ink: 'dark',
+    kind: 'car', modern: true, name: 'Thar', full: 'Mahindra Thar', years: '2025 onwards', stage: '#c9bfae', ink: 'dark',
     file: 'thar.glb', prefix: 'thar-', doors: ['FL', 'FR'],
     ...archives('thar'),
     tagline: 'The three-door off-roader, with its spare wheel on a side-hinged tailgate.',
@@ -154,7 +141,7 @@ export const VEHICLES = {
     ],
   },
   nexon: {
-    kind: 'car', name: 'Nexon', full: 'Tata Nexon', years: '2023 onwards', stage: '#c4c3ba', ink: 'dark',
+    kind: 'car', modern: true, name: 'Nexon', full: 'Tata Nexon', years: '2023 onwards', stage: '#c4c3ba', ink: 'dark',
     file: 'nexon.glb', prefix: 'nexon-',
     ...archives('nexon'),
     tagline: 'The compact SUV with a coupé roof, in its slim-lamped face-lift.',
@@ -167,6 +154,51 @@ export const VEHICLES = {
       ['Ocean blue, black roof', 'linear-gradient(#17191d 0 42%, #1f5c78 42%)', '#134a63', '#101216'],
       ['Pure grey, black roof', 'linear-gradient(#17191d 0 42%, #8f979b 42%)', '#7d868b', '#101216'],
       ['Dark edition black', '#17191c', '#07080a', '#07080a'],
+    ],
+  },
+  xuv7xo: {
+    kind: 'car', modern: true, name: 'XUV 7XO', full: 'Mahindra XUV 7XO', years: '2026 onwards', stage: '#c9c4bb', ink: 'dark',
+    file: 'xuv7xo.glb', prefix: 'xuv7xo-',
+    ...archives('xuv7xo'),
+    tagline: 'The seven-seat SUV that took over from the XUV700.',
+    halfLength: 2.35,
+    paints: [
+      ['Ruby velvet', '#7a0f1c', '#5c0a14'],
+      ['Desert myst', '#b9a688', '#a59170'],
+      ['Everest white', '#f0f0ec', '#e6e6e1'],
+      ['Nebula blue', '#1d3557', '#142845'],
+      ['Galaxy grey', '#5a5d61', '#474a4e'],
+      ['Stealth black', '#17181a', '#0c0d0f'],
+    ],
+  },
+  elantra: {
+    kind: 'car', modern: true, name: 'Elantra', full: 'Hyundai Elantra', years: '2019 – 2022', stage: '#d3cdc6', ink: 'dark',
+    file: 'elantra.glb', prefix: 'elantra-',
+    ...archives('elantra'),
+    tagline: 'A long, low saloon with triangles for lamps.',
+    halfLength: 2.32,
+    paints: [
+      ['Marina blue', '#1c4f8c', '#0d3570'],
+      ['Fiery red', '#a8161c', '#8e0c14'],
+      ['Polar white', '#f1f1ee', '#e8e8e4'],
+      ['Typhoon silver', '#b4b7ba', '#a2a6aa'],
+      ['Phantom black', '#17181a', '#0a0b0d'],
+    ],
+  },
+  punchev: {
+    kind: 'car', modern: true, name: 'Punch EV', full: 'Tata Punch EV', years: '2026 onwards', stage: '#b7cfc4', ink: 'dark',
+    file: 'punchev.glb', prefix: 'punchev-',
+    ...archives('punchev'),
+    tagline: 'The small electric SUV that charges through its nose.',
+    halfLength: 1.94,
+    paints: [
+      ['Empowered oxide, black roof', 'linear-gradient(#17191d 0 42%, #dcddd2 42%)', '#cfd0c4', '#101216'],
+      ['Fearless yellow, black roof', 'linear-gradient(#17191d 0 42%, #d3c22a 42%)', '#c4b216', '#101216'],
+      ['Caramel, black roof', 'linear-gradient(#17191d 0 42%, #c9741a 42%)', '#b8620d', '#101216'],
+      ['Supernova copper, black roof', 'linear-gradient(#17191d 0 42%, #6e2320 42%)', '#5c1815', '#101216'],
+      ['Bengal rouge, black roof', 'linear-gradient(#17191d 0 42%, #b0161f 42%)', '#980d16', '#101216'],
+      ['Pure grey, black roof', 'linear-gradient(#17191d 0 42%, #8f979b 42%)', '#7d868b', '#101216'],
+      ['Pristine white, black roof', 'linear-gradient(#17191d 0 42%, #efeee9 42%)', '#e6e4de', '#101216'],
     ],
   },
   bullet: {

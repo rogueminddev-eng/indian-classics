@@ -278,15 +278,16 @@ async function start() {
 
   // A car studio: one long soft box overhead, a low strip along each side, a panel at each end and a pale floor. Every edge
   // is soft, so highlights run smoothly along the bodywork.
-  const studio = () => {
+  // Modern cars get a crisper room: a dark band under the horizon and sharper side strips, which show off metallic paint.
+  const studio = modern => {
     const W = 512, H = 256, data = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat, S = THREE.MathUtils.smoothstep
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const el = ((j + .5) / H - .5) * Math.PI, az = ((i + .5) / W - .5) * 2 * Math.PI
       const x = Math.cos(el) * Math.cos(az), y = Math.sin(el), z = Math.cos(el) * Math.sin(az)
-      let v = y < 0 ? .30 - .10 * S(-y, 0, .5) : .16 + .16 * S(y, .02, .75)
+      let v = y < 0 ? (modern ? .10 + .22 * S(-y, .04, .55) : .30 - .10 * S(-y, 0, .5)) : (modern ? .20 : .16) + .16 * S(y, .02, .75)
       if (y > .05) v += 7 * (1 - S(Math.abs(x / y), .7, 2.4)) * (1 - S(Math.abs(z / y + .25), .15, .6))
       const side = Math.abs(z) / Math.hypot(x, z), end = Math.abs(x) / Math.hypot(x, z)
-      v += 1.5 * S(side, .60, .92) * S(y, .10, .26) * (1 - S(y, .34, .56))
+      v += modern ? 2.2 * S(side, .55, .80) * S(y, .09, .17) * (1 - S(y, .36, .48)) : 1.5 * S(side, .60, .92) * S(y, .10, .26) * (1 - S(y, .34, .56))
       v += 1.1 * S(end, .84, .98) * S(y, .10, .30) * (1 - S(y, .40, .70))
       const o = (j * W + i) * 4
       data[o] = half(v); data[o + 1] = half(v * .995); data[o + 2] = half(v * .985); data[o + 3] = half(1)
@@ -297,14 +298,16 @@ async function start() {
     t.needsUpdate = true
     return t
   }
-  const environment = () => {
-    const pmrem = new THREE.PMREMGenerator(renderer), sky = studio()
+  const environment = modern => {
+    const pmrem = new THREE.PMREMGenerator(renderer), sky = studio(modern)
     const tex = pmrem.fromEquirectangular(sky).texture
     sky.dispose()
     pmrem.dispose()
     return tex
   }
-  scene.environment = environment()
+  let rooms = {}
+  const setRoom = modern => { scene.environment = rooms[+modern] ??= environment(modern) }
+  setRoom(false)
   scene.environmentIntensity = .95
   const key = new THREE.DirectionalLight('#fff6ea', 1.1)
   key.position.set(2, 6, 3)
@@ -376,6 +379,9 @@ async function start() {
     }
   }
 
+  const paintFor = (name, modern) => new THREE.MeshPhysicalMaterial({name, clearcoat: 1, metalness: 0,
+    ...(modern ? {roughness: .38, specularIntensity: .6, clearcoatRoughness: .02, userData: {flake: true}} : {roughness: .42, specularIntensity: .35, clearcoatRoughness: .04})})
+
   // Contact shadow computed from the same distance field as each body.
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
@@ -436,17 +442,25 @@ async function start() {
         // Each lamp has a material of its own; it remembers which one it was made from.
         const was = m.userData.source_material ?? m.name
         if (/ roof paint$/.test(m.name)) {
-          out.roof ??= new THREE.MeshPhysicalMaterial({name: m.name, roughness: .42, metalness: 0, specularIntensity: .35, clearcoat: 1, clearcoatRoughness: .04})
+          out.roof ??= paintFor(m.name, c.modern)
           o.material = out.roof
           return
         }
         if (/ paint$/.test(m.name)) {
-          out.paint ??= new THREE.MeshPhysicalMaterial({name: m.name, roughness: .42, metalness: 0, specularIntensity: .35, clearcoat: 1, clearcoatRoughness: .04})
+          out.paint ??= paintFor(m.name, c.modern)
           o.material = out.paint
           return
         }
         switch (was) {
-          case 'Glass':
+          case 'Glass': case 'Smoked glass':
+            if (c.modern) {
+              if (was === 'Glass') {
+                Object.assign(m, {transmission: 0, transparent: true, opacity: .74, roughness: .01, metalness: .1, depthWrite: false})
+                m.color.set('#0b0f10')
+              }
+              o.renderOrder = 2
+              break
+            }
             Object.assign(m, {transmission: 0, transparent: true, opacity: .3, roughness: .01, metalness: .15, depthWrite: false, side: THREE.DoubleSide})
             m.color.set('#3f4b49')
             o.renderOrder = 2
@@ -653,6 +667,7 @@ async function start() {
     if (paintFade) {
       const k = Math.min(1, (time - paintFade.start) / 350)
       for (const [m, from, to] of paintFade.list) m.color.lerpColors(from, to, k)
+      for (const [m] of paintFade.list) flake(m)
       if (k === 1) paintFade = null
     }
     if (night !== nightGoal) setNight(reduceMotion.matches ? nightGoal : THREE.MathUtils.clamp(night + Math.sign(nightGoal - night) * dt / .7, 0, 1))
@@ -751,6 +766,12 @@ async function start() {
   $('#reset').addEventListener('click', () => view($('[data-view="front"]')))
   for (const b of $$('[data-view]')) b.addEventListener('click', () => view(b))
 
+  // Metal flake in a modern paint: full for colours and silver, almost none for white, which it would turn grey.
+  function flake(m) {
+    if (!m.userData.flake) return
+    const {r, g, b} = m.color
+    m.metalness = .55 - .5 * THREE.MathUtils.smoothstep(.21 * r + .72 * g + .07 * b, .45, .7)
+  }
   // The swatches belong to the shown car; each car remembers its last paint.
   const chosen = {}
   function showPaints() {
@@ -769,7 +790,7 @@ async function start() {
         const list = [[current.paint, colour], [current.roof, roof ?? colour], [current.plate, plate]].filter(([m, c]) => m && c)
           .map(([m, c]) => [m, m.color.clone(), new THREE.Color(c)])
         const sudden = reduceMotion.matches || !b.dataset.used
-        for (const [m, , to] of list) if (sudden) m.color.copy(to)
+        for (const [m, , to] of list) if (sudden) { m.color.copy(to); flake(m) }
         paintFade = sudden ? null : {list, start: performance.now()}
         invalidate()
       })
@@ -861,6 +882,7 @@ async function start() {
     next.rig.add(ground)
     ground.material.uniforms.map.value = next.shadowTex
     scene.add(next.rig)
+    setRoom(!!CARS[id].modern)
     progress = open ? 1 : 0
     setDoors(next, progress)
     lidProgress = lidsOpen ? 1 : 0
@@ -920,7 +942,8 @@ async function start() {
   canvas.addEventListener('webglcontextrestored', () => {
     lost = false
     clearTimeout(restoreTimer)
-    scene.environment = environment()
+    rooms = {}
+    setRoom(!!CARS[shown]?.modern)
     invalidate()
   })
   get.addEventListener('close', invalidate)

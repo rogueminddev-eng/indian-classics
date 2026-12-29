@@ -2,17 +2,17 @@
  "dimensions": [
   {
    "label": "Length",
-   "model": 4.723,
+   "model": 4.709,
    "real": 4.695
   },
   {
    "label": "Width",
-   "model": 1.891,
+   "model": 1.897,
    "real": 1.89
   },
   {
    "label": "Height",
-   "model": 1.751,
+   "model": 1.746,
    "real": 1.755
   },
   {
@@ -23,7 +23,7 @@
  ],
  "figures": [
   {
-   "value": "2.05 M",
+   "value": "1.95 M",
    "label": "triangles in the web model"
   },
   {

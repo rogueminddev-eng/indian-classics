@@ -194,7 +194,7 @@ def skin(x, y, z):
     m[(F.on_flare(x, z) < .005) & (ay > .60) & (F.flare_sd(x, y, z) < so + .0045)] = PANEL
     m[side & (F.blade_sd(x, z) < 0)] = CHROME
     # Dark lines and gaps.
-    m[side & front & (z > .45) & (z < 1.0) & (np.abs(F.seam_front(x, z)) < t) & (lamp > 0) & (x < 1.86) & (m == PAINT)] = SEAL
+    m[side & front & (z > .45) & (z < 1.0) & (np.abs(F.seam_front(x, z)) < t) & (lamp > 0) & (x < 1.92) & (m == PAINT)] = SEAL
     m[side & back & (F.seam_rear(x, z) < t) & (tail > 0) & (m == PAINT)] = SEAL
     if np.min(x) < -1.4:
         m[(y > .6) & (np.abs(F.rounded(x, z, *F.FUEL)) < .0016)] = SEAL
@@ -265,11 +265,10 @@ LOW = F.poly_yz([(.694, 1.094), (.816, 1.100), (.826, 1.160), (.694, 1.158)], .0
 
 
 def tail_glow(x, y, z):
-    """Red light guide with a darker dotted line along its outer edge."""
+    """One even red light guide."""
     ay = np.abs(y)
     m = np.full(x.shape, RED)
     g = GLOW(y, z)
-    m[(g > -.0115) & (g < -.0085) & (np.sin(z * 2 * np.pi / .021) > -.35) & (z > 1.28)] = DARK
     return m
 
 

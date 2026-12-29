@@ -166,15 +166,15 @@ def screen_plane(x, y, z):
     return -seg(SCREEN, x + .095 * ay * ay + .10 * np.maximum(ay - .55, 0) ** 2, z)
 
 
-_ry_up = smooth_steps([0., .30, .55, .67, .75, .82, .90, .95], [0., .012, .034, .058, .104, .205, .45, .72], .012)
-_ry_low = smooth_steps([0., .30, .55, .67, .75, .82, .88, .93, .96], [0., .006, .014, .026, .054, .108, .215, .395, .57], .012)
-_rx = smooth_steps([.28, .36, .45, .56, .66, .76, .90, 1.02, 1.13, 1.20, 1.27, 1.33, 1.50, 1.66, 1.715, 1.735, 1.765, 1.80], [-2.190, -2.262, -2.310, -2.328, -2.322, -2.300, -2.306, -2.326, -2.345, -2.340, -2.322, -2.292, -2.170, -2.052, -2.012, -2.005, -1.985, -1.955], .012)
+_ry_up = smooth_steps([0., .30, .55, .67, .75, .82, .90, .95], [0., .012, .034, .058, .110, .226, .46, .72], .012)
+_ry_low = smooth_steps([0., .30, .55, .67, .75, .82, .88, .93, .96], [0., .004, .007, .012, .032, .082, .190, .385, .57], .012)
+_rx = smooth_steps([.28, .36, .45, .56, .66, .76, .90, 1.02, 1.13, 1.20, 1.27, 1.33, 1.50, 1.66, 1.715, 1.735, 1.765, 1.80], [-2.210, -2.285, -2.328, -2.334, -2.322, -2.300, -2.306, -2.326, -2.345, -2.340, -2.322, -2.292, -2.170, -2.052, -2.012, -2.005, -1.985, -1.955], .012)
 
 
 def rear_x(y, z):
     ay = np.abs(y)
-    w = sstep(.62, .84, z)
-    return _rx(z) + _ry_up(ay) * w + _ry_low(ay) * (1 - w) + (.072 * sstep(1.26, 1.42, z) + .022 + .014 * sstep(.82, .68, z)) * sstep(.42, .72, ay) + .55 * np.maximum(.50 - z, 0) * sstep(.60, .86, ay)
+    w = sstep(.60, 1.04, z)
+    return _rx(z) + _ry_up(ay) * w + _ry_low(ay) * (1 - w) + (.055 * sstep(1.26, 1.42, z) + .022 + .014 * sstep(.82, .68, z)) * sstep(.42, .72, ay) + .55 * np.maximum(.50 - z, 0) * sstep(.60, .86, ay)
 
 
 _fy = smooth_steps([0., .20, .37, .50, .60, .70, .80, .86, .91, .96], [2.236, 2.222, 2.186, 2.142, 2.098, 2.050, 2.002, 1.970, 1.920, 1.820], .02)
@@ -184,9 +184,23 @@ _fz = smooth_steps([.26, .31, .36, .43, .55, .70, .80, .90, 1.0, 1.06, 1.10, 1.1
 def front_x(y, z):
     """The nose: bumper, grille and lamps lie on this one surface before their recesses are cut."""
     ay = np.abs(y)
-    d = z - .852 - .030 * sstep(.60, .84, ay)            # a crisp fold under the lamp, from which the bumper leans back
-    lean = np.clip(1 - .5 * (d + np.sqrt(d * d + .005 ** 2)) / .055, 0, 1)
-    return _fy(ay) + _fz(z) + .026 * sstep(.62, .82, ay) * sstep(.38, .52, z) * lean
+    # A crisp fold runs from the outer end of the lamp to the foot of the grille; above it the bumper leans back to the lamp.
+    d = z - np.interp(ay, [0., .37, .47, .60, .72, .86], [.772, .780, .812, .842, .860, .884])
+    lean = np.clip(.5 * (d + np.sqrt(d * d + .004 ** 2)) / .055, 0, 1) * sstep(1.06, .95, z)
+    wide = sstep(.62, .82, ay)
+    return _fy(ay) + _fz(z) + .013 * wide * sstep(.38, .52, z) - .030 * sstep(.36, .56, ay) * lean - hollow(ay, z)
+
+
+def hollow(ay, z):
+    """How deep the fog lamp's bay lies: crisp at its rim, steep above, outside and below, and running in slowly from the middle."""
+    k = lambda a, b, r=1.3: .5 * (a + b - np.sqrt((a - b) ** 2 + r * r))
+    top = (.748 + .020 * sstep(.50, .74, ay) - z) / .026
+    low = (z - .492 - .012 * sstep(.62, .84, ay)) / .032
+    out = (.850 - .10 * np.maximum(.60 - z, 0) - ay) / .026
+    into = (ay - .500 - .10 * np.maximum(.56 - z, 0)) / .095
+    t = np.minimum(np.minimum(top, low), np.minimum(out, into))            # then with round corners
+    t = np.minimum(t, k(k(top, low), k(out, into)))
+    return .032 * np.clip(t, 0, 1)
 
 
 # --- Bonnet: its height on the middle line, a flat raised panel and the fall to the wings. ---
@@ -264,7 +278,7 @@ def crease(x, z):
     to the lamp, and through the rear quarter. Above the fold the side leans in along a straight line."""
     d = z - CREASE(x)
     line = CREASE_AT(x) - .145 * d - .190 * np.sqrt(d * d + .006 ** 2)
-    return smax(line - _sec(z), 0., .003)
+    return smax(line - _sec(z), 0., .022)
 
 
 def lower_outer(x, y, z):
@@ -272,10 +286,10 @@ def lower_outer(x, y, z):
     ay = np.abs(y)
     side = (ay - half_width(x, z)) * .97
     # The doors draw in above the cladding, which stands a little proud.
-    mid = sstep(.92, .70, x) * sstep(-1.0, -.72, x)
+    mid = sstep(1.05, .35, x) * sstep(-1.25, -.35, x)
     side = side + .015 * mid * np.exp(-((z - .66) / .10) ** 2) * sstep(.40, .55, z)
     # The wings swell over the wheels.
-    side = side - crease(x, z) - .008 * sstep(.72, .57, np.hypot(x - 1.362, z - .44)) * sstep(1.10, .98, z) - .011 * sstep(.74, .56, np.hypot(x + 1.392, z - .42))
+    side = side - crease(x, z) - .008 * sstep(.86, .50, np.hypot(x - 1.362, z - .44)) * sstep(1.16, .80, z) - .011 * sstep(.88, .50, np.hypot(x + 1.392, z - .42))
     clad = sd_poly(x, z, CLAD)
     side = side - .007 * sstep(.0065, -.0065, clad)
     top = z - roof_z(x) + .040 * ay * ay + .30 * np.maximum(ay - .52, 0) ** 2
@@ -283,6 +297,9 @@ def lower_outer(x, y, z):
     cabin = smax(cabin, screen_plane(x, y, z), .045)
     hood = smax(side, (z - hood_top(x, ay)) * .985, .046)
     f = smin(cabin, hood, .018)
+    # On the side both are the same skin; blending them there would leave a step along the windscreen's line.
+    beside = sstep(.72, .84, ay) * sstep(1.24, 1.14, z)
+    f = f + (np.minimum(cabin, hood) - .0045 - f) * beside
     front = (x - front_x(y, z)) / np.sqrt(1 + np.clip((ay - .1) * 1.35, 0, 2.2) ** 2)
     f = smax(f, front, .030)
     rear = (rear_x(y, z) - x) * np.where(z > 1.28, .80, .97) / np.sqrt(1 + np.clip((ay - .66) * 8.0, 0, 3.0) ** 2)
@@ -377,7 +394,9 @@ PAINT_LOW = .428                 # below this the front bumper is bare black pla
 
 
 def headlamp_sd(x, y, z):
-    return np.maximum(sd_poly(np.abs(y), z, LAMP), 1.838 + 1.3 * np.abs(z - 1.012) - x)       # on the side it runs out to a point
+    # On the side it runs out to a point well back on the wing, as traced.
+    edge = np.interp(z, [.86, .896, .916, .950, .987, 1.029, 1.055, 1.075, 1.084, 1.11], [2.10, 2.013, 1.964, 1.924, 1.874, 1.800, 1.846, 1.872, 1.897, 1.97])
+    return np.maximum(sd_poly(np.abs(y), z, LAMP), (edge - x) * .55)
 
 
 # --- The tail, all in (y, z) as seen from behind. ---
@@ -483,7 +502,6 @@ def solid(x, y, z):
     f = lower_outer(x, y, z)
     if np.max(x) > 1.5:
         front = 1.60 - x
-        f = f + .012 * sstep(.010, -.022, np.maximum(bay_sd(y, z), front))             # the bay the fog lamp sits in
         f = recess(f, headlamp_sd(x, y, z), .085)
         f = recess(f, np.maximum(grille_sd(y, z), front), .075, .006)
         f = recess(f, np.maximum(bright_sd(y, z), front), .004, .003)

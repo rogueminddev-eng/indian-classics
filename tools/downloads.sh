@@ -7,6 +7,8 @@ work=$here/out/downloads
 remote=$(git -C "$here" remote get-url origin)
 [ -d "$work/.git" ] || git init -q -b downloads "$work"
 cd "$work"
+# ZIPs are compressed already, so git should not try again.
+git config core.bigFileThreshold 1m; git config core.compression 0
 git remote remove origin 2>/dev/null || true
 git remote add origin "$remote"
 rm -f ./*.zip

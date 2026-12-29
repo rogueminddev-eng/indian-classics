@@ -286,6 +286,8 @@ async function start() {
       const x = Math.cos(el) * Math.cos(az), y = Math.sin(el), z = Math.cos(el) * Math.sin(az)
       let v = y < 0 ? (modern ? .10 + .22 * S(-y, .04, .55) : .30 - .10 * S(-y, 0, .5)) : (modern ? .20 : .16) + .16 * S(y, .02, .75)
       if (y > .05) v += 7 * (1 - S(Math.abs(x / y), .7, 2.4)) * (1 - S(Math.abs(z / y + .25), .15, .6))
+      // Dimmer straight overhead, so roofs and sunroofs keep their colour when seen from above.
+      if (modern && y > .05) v *= 1 - .82 * (1 - S(Math.hypot(x, z) / y, .22, .62))
       const side = Math.abs(z) / Math.hypot(x, z), end = Math.abs(x) / Math.hypot(x, z)
       v += modern ? 2.2 * S(side, .55, .80) * S(y, .09, .17) * (1 - S(y, .36, .48)) : 1.5 * S(side, .60, .92) * S(y, .10, .26) * (1 - S(y, .34, .56))
       v += 1.1 * S(end, .84, .98) * S(y, .10, .30) * (1 - S(y, .40, .70))

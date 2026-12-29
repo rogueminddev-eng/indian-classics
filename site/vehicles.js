@@ -215,6 +215,21 @@ export const VEHICLES = {
       ['Pristine white, black roof', 'linear-gradient(#17191d 0 42%, #efeee9 42%)', '#e6e4de', '#101216'],
     ],
   },
+  harrier: {
+    kind: 'car', modern: true, name: 'Harrier', full: 'Tata Harrier', years: '2023 onwards', stage: '#c4bfb4', ink: 'dark',
+    file: 'harrier.glb', prefix: 'harrier-',
+    ...archives('harrier'),
+    tagline: 'The five-seat diesel SUV with a light bar from lamp to lamp.',
+    halfLength: 2.31,
+    paints: [
+      ['Nitro crimson', 'linear-gradient(#17191d 0 42%, #6f1520 42%)', '#5c1018', '#0b0c0e'],
+      ['Seaweed green', 'linear-gradient(#17191d 0 42%, #545b38 42%)', '#474e2e', '#0b0c0e'],
+      ['Pristine white', 'linear-gradient(#17191d 0 42%, #f0f0ee 42%)', '#e8e8e6', '#0b0c0e'],
+      ['Fearless red', 'linear-gradient(#17191d 0 42%, #971b1f 42%)', '#8a1216', '#0b0c0e'],
+      ['Pure grey', 'linear-gradient(#17191d 0 42%, #8a8b8f 42%)', '#7e7f83', '#0b0c0e'],
+      ['Daytona grey', 'linear-gradient(#17191d 0 42%, #3c3d40 42%)', '#313234', '#0b0c0e'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

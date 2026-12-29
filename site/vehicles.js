@@ -2,6 +2,7 @@
 // kind is 'car' or 'bike'; stage is the backdrop colour and ink the text on it ('light' or 'dark').
 // file is the web model. archives() adds the FBX, Blender and light ZIP files, which live on the repository's downloads branch
 // because together they are larger than a website here may be.
+// modern gives a car metallic paint, smoked glass and a crisper studio to reflect.
 // slide is how far sliding rear doors run: [metres back, metres out]. Bikes steer instead of opening doors, by 28 degrees or by their own lock.
 // A paint is [label, swatch, body colour, roof colour, plate colour]; roof and plate are optional.
 const ARCHIVES = 'https://raw.githubusercontent.com/rogueminddev-eng/indian-classics/downloads/'
@@ -78,7 +79,7 @@ export const VEHICLES = {
     ],
   },
   swift: {
-    kind: 'car', name: 'Swift', full: 'Maruti Suzuki Swift', years: '2024 onwards', stage: '#c9ccd1', ink: 'dark',
+    kind: 'car', modern: true, name: 'Swift', full: 'Maruti Suzuki Swift', years: '2024 onwards', stage: '#c9ccd1', ink: 'dark',
     file: 'swift.glb', prefix: 'swift-',
     ...archives('swift'),
     tagline: 'The hatchback India has been buying since 2005, in its fourth generation.',
@@ -93,7 +94,7 @@ export const VEHICLES = {
     ],
   },
   baleno: {
-    kind: 'car', name: 'Baleno', full: 'Maruti Suzuki Baleno', years: '2026 onwards', stage: '#b9c3cf', ink: 'dark',
+    kind: 'car', modern: true, name: 'Baleno', full: 'Maruti Suzuki Baleno', years: '2026 onwards', stage: '#b9c3cf', ink: 'dark',
     file: 'baleno.glb', prefix: 'baleno-',
     ...archives('baleno'),
     tagline: 'The roomy premium hatchback, with its new three-bar face.',
@@ -109,7 +110,7 @@ export const VEHICLES = {
     ],
   },
   creta: {
-    kind: 'car', name: 'Creta', full: 'Hyundai Creta', years: '2024 onwards', stage: '#c3cbc6', ink: 'dark',
+    kind: 'car', modern: true, name: 'Creta', full: 'Hyundai Creta', years: '2024 onwards', stage: '#c3cbc6', ink: 'dark',
     file: 'creta.glb', prefix: 'creta-',
     ...archives('creta'),
     tagline: 'The family SUV with a light bar right across its nose.',
@@ -124,7 +125,7 @@ export const VEHICLES = {
     ],
   },
   thar: {
-    kind: 'car', name: 'Thar', full: 'Mahindra Thar', years: '2025 onwards', stage: '#c9bfae', ink: 'dark',
+    kind: 'car', modern: true, name: 'Thar', full: 'Mahindra Thar', years: '2025 onwards', stage: '#c9bfae', ink: 'dark',
     file: 'thar.glb', prefix: 'thar-', doors: ['FL', 'FR'],
     ...archives('thar'),
     tagline: 'The three-door off-roader, with its spare wheel on a side-hinged tailgate.',
@@ -139,8 +140,22 @@ export const VEHICLES = {
       ['Stealth black', '#17181a', '#08090a'],
     ],
   },
+  scorpion: {
+    kind: 'car', modern: true, name: 'Scorpio-N', full: 'Mahindra Scorpio-N', years: '2026 onwards', stage: '#b9c4c9', ink: 'dark',
+    file: 'scorpion.glb', prefix: 'scorpion-', doors: ['FL', 'FR', 'RL', 'RR'],
+    ...archives('scorpion'),
+    tagline: 'The seven-seat ladder-frame SUV, with a tailgate that swings open sideways.',
+    halfLength: 2.35,
+    paints: [
+      ['Oceanic', '#1d3f52', '#0f2f42'],
+      ['Everest white', '#efefec', '#e6e6e2'],
+      ['Galaxy grey', '#3f434a', '#2f333a'],
+      ['Deep forest', '#2b3a30', '#1a2a20'],
+      ['Stealth black', '#17181a', '#08090a'],
+    ],
+  },
   nexon: {
-    kind: 'car', name: 'Nexon', full: 'Tata Nexon', years: '2023 onwards', stage: '#c4c3ba', ink: 'dark',
+    kind: 'car', modern: true, name: 'Nexon', full: 'Tata Nexon', years: '2023 onwards', stage: '#c4c3ba', ink: 'dark',
     file: 'nexon.glb', prefix: 'nexon-',
     ...archives('nexon'),
     tagline: 'The compact SUV with a coupé roof, in its slim-lamped face-lift.',
@@ -156,7 +171,7 @@ export const VEHICLES = {
     ],
   },
   xuv7xo: {
-    kind: 'car', name: 'XUV 7XO', full: 'Mahindra XUV 7XO', years: '2026 onwards', stage: '#c9c4bb', ink: 'dark',
+    kind: 'car', modern: true, name: 'XUV 7XO', full: 'Mahindra XUV 7XO', years: '2026 onwards', stage: '#c9c4bb', ink: 'dark',
     file: 'xuv7xo.glb', prefix: 'xuv7xo-',
     ...archives('xuv7xo'),
     tagline: 'The seven-seat SUV that took over from the XUV700.',
@@ -171,7 +186,7 @@ export const VEHICLES = {
     ],
   },
   elantra: {
-    kind: 'car', name: 'Elantra', full: 'Hyundai Elantra', years: '2019 – 2022', stage: '#d3cdc6', ink: 'dark',
+    kind: 'car', modern: true, name: 'Elantra', full: 'Hyundai Elantra', years: '2019 – 2022', stage: '#d3cdc6', ink: 'dark',
     file: 'elantra.glb', prefix: 'elantra-',
     ...archives('elantra'),
     tagline: 'A long, low saloon with triangles for lamps.',
@@ -185,7 +200,7 @@ export const VEHICLES = {
     ],
   },
   punchev: {
-    kind: 'car', name: 'Punch EV', full: 'Tata Punch EV', years: '2026 onwards', stage: '#b7cfc4', ink: 'dark',
+    kind: 'car', modern: true, name: 'Punch EV', full: 'Tata Punch EV', years: '2026 onwards', stage: '#b7cfc4', ink: 'dark',
     file: 'punchev.glb', prefix: 'punchev-',
     ...archives('punchev'),
     tagline: 'The small electric SUV that charges through its nose.',

@@ -140,6 +140,20 @@ export const VEHICLES = {
       ['Stealth black', '#17181a', '#08090a'],
     ],
   },
+  scorpion: {
+    kind: 'car', modern: true, name: 'Scorpio-N', full: 'Mahindra Scorpio-N', years: '2026 onwards', stage: '#b9c4c9', ink: 'dark',
+    file: 'scorpion.glb', prefix: 'scorpion-', doors: ['FL', 'FR', 'RL', 'RR'],
+    ...archives('scorpion'),
+    tagline: 'The seven-seat ladder-frame SUV, with a tailgate that swings open sideways.',
+    halfLength: 2.35,
+    paints: [
+      ['Oceanic', '#1d3f52', '#0f2f42'],
+      ['Everest white', '#efefec', '#e6e6e2'],
+      ['Galaxy grey', '#3f434a', '#2f333a'],
+      ['Deep forest', '#2b3a30', '#1a2a20'],
+      ['Stealth black', '#17181a', '#08090a'],
+    ],
+  },
   nexon: {
     kind: 'car', modern: true, name: 'Nexon', full: 'Tata Nexon', years: '2023 onwards', stage: '#c4c3ba', ink: 'dark',
     file: 'nexon.glb', prefix: 'nexon-',

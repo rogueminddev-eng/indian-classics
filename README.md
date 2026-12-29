@@ -13,8 +13,13 @@ A 3D showroom of famous Indian cars and motorcycles, modelled in code with [Blen
 | Maruti Omni (1998 onwards nose) | 3.35 m | 3.37 m |
 | Maruti Suzuki Swift (2024 onwards) | 3.85 m | 3.86 m |
 | Maruti Suzuki Baleno (2026 face-lift) | 4.00 m | 3.99 m |
+| Hyundai Creta (2024 face-lift) | 4.34 m | 4.33 m |
 | Mahindra Thar (three-door, 2025 face-lift) | 4.02 m | 3.995 m |
 | Mahindra Scorpio-N (2026 face-lift) | 4.60 m | 4.662 m |
+| Tata Nexon (2023 face-lift) | 4.00 m | 3.995 m |
+| Mahindra XUV 7XO (2026 onwards) | 4.72 m | 4.695 m |
+| Hyundai Elantra (2019 face-lift) | 4.65 m | 4.62 m |
+| Tata Punch EV (2026 face-lift) | 3.87 m | 3.88 m |
 | Royal Enfield Bullet 350 (cast-iron engine) | 2.08 m | 2.12 m |
 | Royal Enfield Classic 350 (twin-disc, single seat) | 2.15 m | 2.16 m |
 | Royal Enfield Himalayan 450 (spoked wheels) | 2.245 m | 2.245 m |
@@ -40,7 +45,7 @@ Press **Download** on the site for GLB, FBX, Blender, OBJ, STL or the light **Ga
 
 Run it locally with `python3 -m http.server -d site`. Test it with `npm install && npm test`.
 
-To rebuild a vehicle you need Python 3 with `numpy scipy scikit-image imageio`, Node 22+ and BlenderCLI: `cd models/nano && BLENDERCLI=/path/to/blender sh model/make.sh`. Results go to its `viewer/` folder.
+To rebuild a vehicle you need Python 3 with `numpy scipy scikit-image imageio numba`, Node 22+ and BlenderCLI: `cd models/nano && BLENDERCLI=/path/to/blender sh model/make.sh`. Results go to its `viewer/` folder.
 
 ## Lamps, moving parts and clips
 

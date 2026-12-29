@@ -330,6 +330,24 @@ VEHICLES = {
         wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1'], ['Rear wiper arm', 'Rear wiper blade', 'Rear wiper pivot']],
         sure=['The projector headlamps in the bumper, the light bar across the nose whose outer ends also sweep as indicators, LED fog lamps, mirror indicators and the red line joining the tail lamps are on the maker\'s pictures.'],
         guess=['The small clear part of the lamp in the rear bumper is split into indicator (above) and reversing lamp (below).']),
+    'xev9e': car(
+        tech='led', kelvin=6200, doors=['FL', 'FR', 'RL', 'RR'],
+        lamps=pair(lens('Head_{s}', 'Headlamp lens {s}'),
+                   lamp('HeadLow_{s}', 'Headlamp projector {s}', kind='low', lens='Head_{s}'),
+                   lamp('HeadHigh_{s}', 'Headlamp high {s}', 'Headlamp high inner {s}', kind='high', lens='Head_{s}'),
+                   lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'),
+                   lamp('Position_Bar_{s}', 'Front bar {s}', kind='drl'),
+                   lens('Indicator_F{s}', 'Headlamp indicator {s}'), lamp('Indicator_F{s}', 'Headlamp indicator {s}', 'Headlamp cells {s}', kind='indicator'))
+        + both('FogFront_{s}', 'Fog lamp {s}', 'fog') + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
+        + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'), *tail('Tail lamp gate {s}', '_Gate_{s}', mat='Tail lamp'),
+               lens('Indicator_R{s}', 'Tail lamp {s}', mat='Tail lamp clear'),
+               lamp('Indicator_R{s}', part('Tail lamp {s}', mat='Tail lamp clear'), kind='indicator'))
+        + both('Reverse_{s}', 'Reversing lamp {s}', 'reverse')
+        + simple('BrakeHigh', 'High stop lamp', 'brake') + pair(lamp('Plate_{s}', 'Plate lamp {s}', kind='plate'))
+        + [lamp('Dial', 'Driver display', 'Touch screen display', 'Passenger display', kind='window'), lamp('Dial_Marks', 'Screen marks', kind='dial')],
+        wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1']],
+        sure=['The daytime lamps joined by a light bar, the triangular lamp units low in the bumper and the rear light bar that turns down at both ends are on the maker\'s pictures.'],
+        guess=['The projector is the low beam, two of the small cubes are the high beam and the third is the fog lamp.', 'The pale upright at each end of the rear light bar is the indicator.']),
     'bullet': bike(
         gaiter_rides=True,
         tech='filament', kelvin=2900,

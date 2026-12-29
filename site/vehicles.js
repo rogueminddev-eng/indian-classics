@@ -230,6 +230,20 @@ export const VEHICLES = {
       ['Daytona grey', 'linear-gradient(#17191d 0 42%, #3c3d40 42%)', '#313234', '#0b0c0e'],
     ],
   },
+  xev9e: {
+    kind: 'car', modern: true, name: 'XEV 9e', full: 'Mahindra XEV 9e', years: '2025 onwards', stage: '#a9b7b8', ink: 'dark',
+    file: 'xev9e.glb', prefix: 'xev9e-',
+    ...archives('xev9e'),
+    tagline: 'The electric SUV coupé on Mahindra’s INGLO platform.',
+    halfLength: 2.4,
+    paints: [
+      ['Ruby velvet', '#7a0f1c', '#5c0a14'],
+      ['Tango red', '#a81220', '#7f0c17'],
+      ['Everest white', '#f0f0ec', '#e6e6e1'],
+      ['Deep forest', '#1f3a30', '#152a22'],
+      ['Stealth black', '#17181a', '#0c0d0f'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

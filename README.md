@@ -22,6 +22,7 @@ A 3D showroom of famous Indian cars and motorcycles, modelled in code with [Blen
 | Tata Punch EV (2026 face-lift) | 3.87 m | 3.88 m |
 | Tata Harrier (2023 face-lift, diesel) | 4.607 m | 4.605 m |
 | Tata Safari (2023 face-lift, diesel) | 4.683 m | 4.668 m |
+| Mahindra XEV 9e (electric) | 4.82 m | 4.789 m |
 | Royal Enfield Bullet 350 (cast-iron engine) | 2.08 m | 2.12 m |
 | Royal Enfield Classic 350 (twin-disc, single seat) | 2.15 m | 2.16 m |
 | Royal Enfield Himalayan 450 (spoked wheels) | 2.245 m | 2.245 m |

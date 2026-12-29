@@ -124,6 +124,20 @@ export const VEHICLES = {
       ['Stealth black', '#17181a', '#08090a'],
     ],
   },
+  scorpion: {
+    kind: 'car', name: 'Scorpio-N', full: 'Mahindra Scorpio-N', years: '2026 onwards', stage: '#b9c4c9', ink: 'dark',
+    file: 'scorpion.glb', prefix: 'scorpion-', doors: ['FL', 'FR', 'RL', 'RR'],
+    ...archives('scorpion'),
+    tagline: 'The seven-seat ladder-frame SUV, with a tailgate that swings open sideways.',
+    halfLength: 2.35,
+    paints: [
+      ['Oceanic', '#1d3f52', '#0f2f42'],
+      ['Everest white', '#efefec', '#e6e6e2'],
+      ['Galaxy grey', '#3f434a', '#2f333a'],
+      ['Deep forest', '#2b3a30', '#1a2a20'],
+      ['Stealth black', '#17181a', '#08090a'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

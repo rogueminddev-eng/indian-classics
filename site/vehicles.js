@@ -230,6 +230,21 @@ export const VEHICLES = {
       ['Daytona grey', 'linear-gradient(#17191d 0 42%, #3c3d40 42%)', '#313234', '#0b0c0e'],
     ],
   },
+  safari: {
+    kind: 'car', modern: true, name: 'Safari', full: 'Tata Safari', years: '2023 onwards', stage: '#c4bfb4', ink: 'dark',
+    file: 'safari.glb', prefix: 'safari-',
+    ...archives('safari'),
+    tagline: 'The three-row diesel SUV with raised roof rails and four armchairs.',
+    halfLength: 2.35,
+    paints: [
+      ['Cosmic gold', 'linear-gradient(#17191d 0 42%, #c6aa7c 42%)', '#b89a68', '#0b0c0e'],
+      ['Frost white', 'linear-gradient(#17191d 0 42%, #f2f2f0 42%)', '#e8e8e6', '#0b0c0e'],
+      ['Supernova copper', 'linear-gradient(#17191d 0 42%, #b8715f 42%)', '#a5604e', '#0b0c0e'],
+      ['Royal blue', 'linear-gradient(#17191d 0 42%, #1f3a6c 42%)', '#172f5e', '#0b0c0e'],
+      ['Pure grey', 'linear-gradient(#17191d 0 42%, #8a8b8f 42%)', '#7e7f83', '#0b0c0e'],
+      ['Daytona grey', 'linear-gradient(#17191d 0 42%, #3c3d40 42%)', '#313234', '#0b0c0e'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

@@ -140,6 +140,20 @@ export const VEHICLES = {
       ['Stealth black', '#17181a', '#08090a'],
     ],
   },
+  scorpion: {
+    kind: 'car', modern: true, name: 'Scorpio-N', full: 'Mahindra Scorpio-N', years: '2026 onwards', stage: '#b9c4c9', ink: 'dark',
+    file: 'scorpion.glb', prefix: 'scorpion-', doors: ['FL', 'FR', 'RL', 'RR'],
+    ...archives('scorpion'),
+    tagline: 'The seven-seat ladder-frame SUV, with a tailgate that swings open sideways.',
+    halfLength: 2.35,
+    paints: [
+      ['Oceanic', '#1d3f52', '#0f2f42'],
+      ['Everest white', '#efefec', '#e6e6e2'],
+      ['Galaxy grey', '#3f434a', '#2f333a'],
+      ['Deep forest', '#2b3a30', '#1a2a20'],
+      ['Stealth black', '#17181a', '#08090a'],
+    ],
+  },
   nexon: {
     kind: 'car', modern: true, name: 'Nexon', full: 'Tata Nexon', years: '2023 onwards', stage: '#c4c3ba', ink: 'dark',
     file: 'nexon.glb', prefix: 'nexon-',
@@ -199,6 +213,21 @@ export const VEHICLES = {
       ['Bengal rouge, black roof', 'linear-gradient(#17191d 0 42%, #b0161f 42%)', '#980d16', '#101216'],
       ['Pure grey, black roof', 'linear-gradient(#17191d 0 42%, #8f979b 42%)', '#7d868b', '#101216'],
       ['Pristine white, black roof', 'linear-gradient(#17191d 0 42%, #efeee9 42%)', '#e6e4de', '#101216'],
+    ],
+  },
+  harrier: {
+    kind: 'car', modern: true, name: 'Harrier', full: 'Tata Harrier', years: '2023 onwards', stage: '#c4bfb4', ink: 'dark',
+    file: 'harrier.glb', prefix: 'harrier-',
+    ...archives('harrier'),
+    tagline: 'The five-seat diesel SUV with a light bar from lamp to lamp.',
+    halfLength: 2.31,
+    paints: [
+      ['Nitro crimson', 'linear-gradient(#17191d 0 42%, #6f1520 42%)', '#5c1018', '#0b0c0e'],
+      ['Seaweed green', 'linear-gradient(#17191d 0 42%, #545b38 42%)', '#474e2e', '#0b0c0e'],
+      ['Pristine white', 'linear-gradient(#17191d 0 42%, #f0f0ee 42%)', '#e8e8e6', '#0b0c0e'],
+      ['Fearless red', 'linear-gradient(#17191d 0 42%, #971b1f 42%)', '#8a1216', '#0b0c0e'],
+      ['Pure grey', 'linear-gradient(#17191d 0 42%, #8a8b8f 42%)', '#7e7f83', '#0b0c0e'],
+      ['Daytona grey', 'linear-gradient(#17191d 0 42%, #3c3d40 42%)', '#313234', '#0b0c0e'],
     ],
   },
   bullet: {

@@ -214,10 +214,18 @@ def skin(x, y, z):
     m[front & (F.lip_sd(y, z) < 0)] = SILVER
     m[front & (F.poly_yz(CORNER_WING, .001)(y, z) < 0)] = SILVER
     m[front & (fog < .0005)] = SILVER
+    m[front & (np.abs(fog) < .0055) & (ay < .72)] = SEAL
+    m[front & (intake < .0085) & (intake > -.0055)] = SEAL            # narrow dark borders, where the sunken parts begin
+    m[front & (np.abs(grille) < .0042) & (lamp > .003)] = SEAL
     m[front & (x > 1.6) & (F.topbar_sd(y, z) < 0) & (z > .90)] = DUSK
-    m[front & (np.abs(lamp) < .0030)] = SEAL
+    m[front & (np.abs(lamp) < .0045)] = SEAL
+    if np.max(x) > 2.:
+        m[(x > 2.0) & (z > .90) & (ay < .66) & (F.bonnet_region(x, y, z) > .001) & (lamp > 0) & (F.topbar_sd(y, z) > 0) & (F.topbar_sd(y, z) < .03) & (z > np.where(ay > .50, .912, .938))] = SEAL      # no painted sliver between the bonnet and the bar
     m[back & (np.abs(tail) < .0014)] = SEAL
-    m[F.side_cut(x, y, z, F.DLO) < .001] = GLOSS
+    dlo = F.side_cut(x, y, z, F.DLO)
+    m[dlo < .0045] = SEAL                    # a dark strip hides the step round the side glass
+    m[dlo < -.0030] = GLOSS
+    m[(dlo < 0) & (np.abs(F.side_windows(x, y, z)) < .0050)] = SEAL
     screen = F.screen_edge(x, y, z)
     m[screen < .001] = DARK                  # printed black border of the bonded glass
     m[(screen < .001) & (x > 1.012 - .08 * y * y)] = SEAL
@@ -225,21 +233,27 @@ def skin(x, y, z):
     if np.min(x) < -1.6:
         gate = F.tailgate_region(x, y, z) < .001
         m[gate & (z > F.PANEL_LOW) & (z < F.BACK_LOW + .02)] = GLOSS
-        m[F.backlight_edge(x, y, z) < .001] = GLOSS
+        pane = F.backlight_edge(x, y, z)
+        m[pane < .0035] = SEAL
+        m[pane < -.0035] = GLOSS
         m[(x < -1.72) & (z > 1.40) & (ay > .30) & (F.shot_sd('C', x, y, z, FIN, .5) < 0)] = GLOSS
-        m[back & ((F.bracket_sd(y, z) < 0) | (F.skid_sd(y, z) < 0))] = SILVER
+        m[back & (F.skid_sd(y, z) < 0)] = SILVER
+        br = F.bracket_sd(y, z)
+        m[back & (br < .0025)] = SEAL
+        m[back & (br < -.0025)] = SILVER
+        m[(x < -1.88) & (z > F.BACK_LOW - .01) & (z < 1.585) & (ay > .42) & (so < .001)] = GLOSS       # the cut edges beside the rear window
         m[back & (F.hex_sd(y, z) < .002)] = BLACK
         m[back & (F.skid_panel(y, z) < 0)] = GREY
     deep = so < -.0085
     m[front & deep & ((lamp < .006) | (grille < .006) | (intake < .008))] = BLACK
     m[front & (so < -.0015) & (lamp < .0010)] = BLACK
-    m[front & (z > .80) & (so < -.0012) & (np.abs(F.bonnet_region(x, y, z)) < .0045)] = SEAL        # the dark shut line
+    m[front & (z > .80) & (so < -.0012) & (np.abs(F.bonnet_region(x, y, z)) < .0042)] = SEAL        # the dark shut line
     m[back & (so < -.003) & (tail < .004)] = BLACK
-    m[front & (grille < .0030) & (so > -.012)] = GLOSS
+    m[front & (grille < -.0042) & (so > -.012)] = GLOSS
     gap = (so < -.0006) & (so > -.022)            # shut lines read as thin dark lines, not as bright edges
     for ol in (F.FRONT_DOOR, F.REAR_DOOR):
-        m[gap & (ay > .40) & (np.abs(F.rounded(x, z, *ol)) < .0045)] = SEAL
-    m[gap & back & (np.abs(F.tailgate_region(x, y, z)) < .0042)] = SEAL
+        m[gap & (ay > .40) & (np.abs(F.rounded(x, z, *ol)) < .0036)] = SEAL
+    m[gap & back & (np.abs(F.tailgate_region(x, y, z)) < np.where(z > F.BACK_LOW, .0055, .0032))] = SEAL
     m[F.wheelhouse(x, y, z) > -.006] = BLACK
     m[(z < F.floor_z(x) + .010) & (ay < .86)] = BLACK
     rim = inner & ~(front & ((lamp < .008) | (grille < .008) | (intake < .010) | (fog < .010)))
@@ -260,7 +274,7 @@ if want('body'):
     polygonise('Body', F.body, box_lo, box_hi, skin)
 
 if want('lids'):
-    polygonise('Bonnet', F.lid('Bonnet'), (1.0, -.86, F.BONNET_LOW - .01), (2.10, .86, 1.22), skin)
+    polygonise('Bonnet', F.lid('Bonnet'), (1.0, -.86, F.BONNET_LOW - .01), (2.23, .86, 1.22), skin)
     polygonise('Tailgate', F.lid('Tailgate'), (-2.42, -.73, F.GATE_LOW - .03), (-1.77, .73, 1.77), skin)
 
 AMBER, CLEAR, RED, DARK = 7, 8, 9, 10
@@ -312,12 +326,21 @@ if want('lamps'):
     for s, sy in (('L', 1), ('R', -1)):
         span = lambda a, b: (a, b) if sy > 0 else (-b, -a)
         ys = span(.40, .92)
-        lo, hi = (1.55, ys[0], .63), (2.20, ys[1], 1.04)
+        lo, hi = (1.55, ys[0], .63), (2.28, ys[1], 1.04)
         flat = lambda k: (lambda x, y, z: np.full(x.shape, k))
+
+        def cells(x, y, z):
+            """Small louvred reflectors in the lamp's lower corner, in slanting rows."""
+            u, v, _ = F.shot('G', x, y, z)
+            p, q = u * .94 + v * .34, v * .94 - u * .34
+            row = np.floor(q / 9.)
+            m = np.full(x.shape, DARK)
+            m[((q / 9.) % 1 > .24) & (((p + (row % 2) * 6.) / 12.) % 1 > .20)] = CLEAR
+            return m
         patch('Headlamp lens ' + s, .0005, lambda x, y, z: F.headlamp_sd(x, y, z) + .0025, lo, hi, flat(GLASS))
         patch('Headlamp back ' + s, .0410, lambda x, y, z: F.headlamp_sd(x, y, z) + .0030, lo, hi, flat(DARK))
         patch('Headlamp DRL ' + s, .0100, lambda x, y, z: np.maximum(F.drl_sd(x, y, z), F.headlamp_sd(x, y, z) + .003), lo, hi, flat(CLEAR))
-        patch('Headlamp indicator ' + s, .0200, lambda x, y, z: np.maximum(F.flasher_sd(x, y, z), F.headlamp_sd(x, y, z) + .004), lo, hi, flat(CLEAR))
+        patch('Headlamp indicator ' + s, .0200, lambda x, y, z: np.where(cells(x, y, z) == CLEAR, np.maximum(F.flasher_sd(x, y, z), F.headlamp_sd(x, y, z) + .004), .001), lo, hi, flat(CLEAR))
         off = lambda x, y, z: np.abs(y) - F.gate_y(z)
         ys = span(.58, .92)
         patch('Tail lamp ' + s, -.002, lambda x, y, z: np.maximum(F.tail_sd(x, y, z) + .0025, .0035 - off(x, y, z)), (-2.36, ys[0], .94), (-1.85, ys[1], 1.30), tail_mat)
@@ -389,7 +412,7 @@ def wheel(u, v, w):
 def wheel_mat(u, v, w):
     r = np.hypot(u, v)
     m = np.full(u.shape, BLACK)
-    m[(fifth(u, v, LOOP) < .0006) & (wheel_face(r) - w < .0022)] = CHROME
+    m[(fifth(u, v, LOOP) < -.0006) & (wheel_face(r) - w < .0020)] = CHROME
     return m
 
 

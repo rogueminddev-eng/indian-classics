@@ -7,7 +7,7 @@ surface anchors for trim placement and the ground shadow.
 
 Published figures: 4.695 m long, 1.890 m wide, 1.755 m tall with its roof rails, 2.750 m wheelbase on
 235/55 R19 tyres. No turntable pictures of this car exist. The cameras of five of the maker's brochure
-photographs were solved together from some forty marks; the skin (skin.npz) is a smooth surface fitted to marks
+photographs were solved together from some forty marks; the skin (skin.py) is built of calm sheets fitted to marks
 seen in two or more of them and to the car's outline in all five. Lamps, doors, glass and trim were
 traced on the photographs, in pixels, and are carried on to the skin through the solved cameras.
 """
@@ -16,7 +16,8 @@ from pathlib import Path
 import numpy as np
 from numba import njit
 from scipy.interpolate import CubicSpline, PchipInterpolator
-from scipy.ndimage import gaussian_filter, spline_filter, map_coordinates
+
+from skin import half_width, skin
 
 WHEELBASE = 2.750
 AXLE_X = WHEELBASE / 2
@@ -25,8 +26,8 @@ AXLE_Z = (.362, .362)            # loaded radii, front and rear
 TRACK_Y = (.800, .800)
 WHEELHOUSE = (.480, .600)        # inner walls, front and rear: the front ones leave room to steer
 SHELL = 0.02
-GAP = 0.0030
-EDGE = 0.0035
+GAP = 0.0021
+EDGE = 0.0030
 HALF_W = 0.945
 
 
@@ -105,53 +106,6 @@ _f = lambda *p: at(2140, 540, 3.4, *p)
 _g = lambda *p: at(1940, 580, 2.7, *p)
 _a = lambda *p: at(2560, 560, 2.7, *p)
 _r = lambda *p: at(690, 520, 2.6, *p)
-
-
-# --- Skin: a grid of distances, 1 cm apart, for the left half. ---
-_S = np.load(Path(__file__).with_name('skin.npz'))
-_GRID = spline_filter(_S['f'].astype(np.float64) / 1e4, 3, mode='mirror').astype(np.float32)
-_WIDE = spline_filter(_S['w'].astype(np.float64) / 1e4, 3, mode='mirror')
-_SX, _SZ = float(_S['x0']), float(_S['z0'])
-
-
-# The bonnet's middle, read again from the front picture F: its rear edge and the crest across it run level from side to
-# side there, while the fitted skin sagged into a V. Between y = +-.5 it now follows the height found at y = .5.
-_rx, _ry, _rz = (np.arange(n) * .01 + a for n, a in zip(_GRID.shape, (_SX, 0., _SZ)))
-
-
-def _sag():
-    out = np.zeros((len(_rx), len(_ry)))
-    zs = np.linspace(.80, 1.50, 141)
-    j = np.arange(0, 52)
-    for i in np.flatnonzero((_rx > .74) & (_rx < 1.95)):
-        c = np.stack([np.full((52, 141), float(i)), np.repeat(j[:, None], 141, 1), np.repeat((zs[None] - _SZ) / .01, 52, 0)])
-        v = map_coordinates(_GRID, c, order=3, prefilter=False)
-        k = v.shape[1] - 1 - np.argmax(v[:, ::-1] < 0, 1)                 # the highest point inside
-        a, b = v[j, k], v[j, np.minimum(k + 1, 140)]
-        top = zs[k] + .005 * a / np.minimum(a - b, -1e-9)
-        out[i, :52] = np.maximum(0, top[50] - top)
-    w = np.clip((_rx - .75) / .30, 0, 1) * np.clip((1.93 - _rx) / .16, 0, 1)
-    out = gaussian_filter(out, (2.5, 2)) + .007 * (1 - np.clip(_ry / .5, 0, 1) ** 2)[None] * np.clip((1.78 - _rx) / .30, 0, 1)[:, None]
-    return out * (w * w * (3 - 2 * w))[:, None]
-
-
-_up = np.clip((_rz - .80) / .10, 0, 1)
-_GRID = _GRID - (_sag()[:, :, None] * _up).astype(_GRID.dtype)
-# The fit knew nothing of the right half, so its sheets met at the middle in a faint fold. Fill it.
-_mid = gaussian_filter((_GRID[:, 1] - _GRID[:, 0]) / .01, (4, 1.5)) * np.clip((_rz - .95) / .08, 0, 1)
-_GRID = _GRID + (_mid[:, None, :] * (.12 * np.exp(-_ry / .12))[None, :, None]).astype(_GRID.dtype)
-
-
-def skin(x, y, z):
-    x, y, z = np.broadcast_arrays(x, np.abs(y), z)
-    c = np.stack([((x - _SX) / .01).ravel(), (y / .01).ravel(), ((z - _SZ) / .01).ravel()])
-    return map_coordinates(_GRID, c, order=3, prefilter=False, mode='nearest', output=np.float64).reshape(x.shape)
-
-
-def half_width(x, z):
-    x, z = np.broadcast_arrays(x, z)
-    c = np.stack([((x - _SX) / .01).ravel(), ((np.maximum(z, .30) - _SZ) / .01).ravel()])
-    return map_coordinates(_WIDE, c, order=3, prefilter=False, mode='nearest').reshape(x.shape)
 
 
 def lift(view, pixels, depth=0., fn=None):
@@ -283,7 +237,7 @@ def lower_outer(x, y, z):
     ay = np.abs(y)
     f = skin(x, y, z)
     c = cladding_sd(x, y, z)
-    f = f - .0035 * sstep(-.0005, -.0050, c)           # the cladding stands proud of the paint; its colour starts just before the step
+    f = f - .0035 * sstep(.0010, -.0110, c)           # the cladding stands proud of the paint; its colour starts just before the step
     f = smax(f, floor_z(x) - z, .03)
     for (ax, ar, az), wall in zip(ARCHES, WHEELHOUSE):
         arch = ar - np.sqrt((x - ax) ** 2 + (z - az) ** 2)
@@ -315,7 +269,7 @@ DRL = [_g((1140, 238), (1640, 184), (1678, 192), (1688, 220), (1688, 306), (1645
        _g((1645, 322), (1686, 316), (1668, 402), (1640, 446), (1605, 470), (1318, 582), (1308, 572), (1590, 446), (1622, 418))]
 CELLS = [_g((1224, 282), (1240, 340), (1250, 360), (1268, 367), (1350, 367), (1372, 358), (1382, 338), (1392, 278)), _g((1417, 272), (1406, 338), (1412, 356), (1430, 362), (1570, 361), (1592, 352), (1602, 332), (1618, 264))]     # the bright U under each projector
 FLASHER = [_g((1470, 536), (1528, 604), (1596, 588), (1654, 545), (1690, 480), (1645, 478), (1600, 496)), _g((1360, 382), (1590, 380), (1628, 350), (1606, 432), (1460, 488))]
-GRILLE = _f((1740, 283), (1000, 276), (746, 274), (700, 352), (660, 466), (530, 442), (600, 545), (700, 635), (780, 690), (860, 712), (1000, 722), (1200, 733), (1400, 738), (1740, 742))
+GRILLE = _f((1740, 283), (1000, 276), (735, 274), (650, 352), (600, 450), (480, 425), (600, 545), (700, 635), (780, 690), (860, 712), (1000, 722), (1200, 733), (1400, 738), (1740, 742))
 TOPBAR = _f((1740, 224), (1400, 222), (1000, 220), (737, 233), (747, 271), (1000, 275), (1400, 279), (1740, 283))
 BAND = _f((1740, 934), (1240, 935), (900, 932), (680, 931), (620, 946), (560, 1010), (505, 1110), (640, 1190), (756, 1255), (860, 1310), (960, 1355), (1100, 1358), (1740, 1358))
 INTAKE = _f((1740, 1195), (1200, 1192), (825, 1190), (792, 1203), (766, 1232), (860, 1296), (960, 1351), (1740, 1352))
@@ -356,7 +310,7 @@ _G2 = lift('C', _r((505, 400), (495, 470), (488, 565), (505, 640), (527, 703), (
 _g_ = np.vstack([_G[:, 1:], [(.655, 1.262)], _G2[:, 1:]])
 _g_ = _g_[np.argsort(_g_[:, 1])]
 gate_y = curve(np.r_[.55, _g_[:, 1], 1.75], np.r_[_g_[0, 0] - .10, _g_[:, 0], _g_[-1, 0] - .03])
-gate_x = curve(np.r_[1.10, _G[::-1, 2], 1.72], np.r_[-2.245, _G[::-1, 0], _G[0, 0] + .035])         # its front edge beside the window
+gate_x = curve(np.r_[1.10, _G[::-1, 2], 1.72], np.r_[-2.245, _G[::-1, 0], _G[0, 0] + .035] + .022)         # its front edge beside the window
 GATE_LOW = float(_G2[-1, 2])
 BACK_LOW = float(lift('C', _r((640, 326)))[0, 2])
 BACK_TOP = float(lift('C', _r((700, 96)))[0, 2])
@@ -402,9 +356,9 @@ _pillar = side_px(_r((343, 41), (386, 160), (411, 250), (430, 304)), 'C')      #
 _bx = np.linspace(-1.96, .97, 60)
 DLO = [(a, b) for a, b in _top] + [(-1.70, 1.622)] + _pillar + [(a, float(belt_z(a)) + .001) for a in _bx], .001
 _glass = lambda pts: outline(side_px(pts), .010)
-FRONT_WINDOW = _glass([(2470, 608), (2464, 560), (2461, 531), (2450, 513), (2434, 489), (2414, 463), (2398, 448), (2380, 438), (2350, 429), (2308, 424), (2300, 447), (2290, 492), (2280, 541), (2272, 585), (2300, 590), (2380, 600)])
-REAR_WINDOW = _glass([(2232, 580), (2240, 545), (2250, 505), (2262, 462), (2272, 424), (2200, 427), (2146, 432), (2131, 461), (2118, 502), (2106, 554), (2114, 566), (2160, 574)])
-QUARTER_WINDOW = outline(side_px([(671, 621), (667, 612), (669, 580), (672, 557), (678, 552), (720, 553), (755, 558), (760, 562), (763, 585), (766, 609), (760, 612), (720, 616)], 'C'), .010)
+FRONT_WINDOW = _glass([(2477, 609), (2478, 580), (2470, 546), (2452, 513), (2436, 485), (2416, 457), (2400, 442), (2383, 433), (2350, 427), (2307, 423), (2296, 455), (2284, 520), (2277, 581), (2330, 590), (2400, 600)])
+REAR_WINDOW = _glass([(2235, 578), (2240, 550), (2252, 505), (2264, 462), (2275, 424), (2200, 427), (2146, 432), (2134, 460), (2122, 500), (2112, 535), (2106, 554), (2113, 564), (2160, 572)])
+QUARTER_WINDOW = _glass([(2097, 440), (2060, 441), (2030, 451), (2013, 465), (1991, 500), (1973, 530), (1978, 536), (2030, 538), (2062, 543), (2076, 532), (2087, 490)])
 _Bl = side_px([(2222, 899), (2223.5, 850), (2224, 800), (2224.5, 760), (2221.5, 720), (2221, 680), (2223, 645), (2230, 611), (2246, 587), (2250, 577), (2256, 546), (2263, 515), (2272, 480), (2283, 441), (2290, 421), (2297, 404)])
 FRONT_DOOR = outline(_Bl + side_px(arc([(2300, 404), (2350, 407), (2393, 417), (2417, 435), (2447, 471), (2478, 520), (2510, 578), (2511, 606), (2494, 628), (2471, 652)], 16)) + side_px(arc([(2465, 683), (2460, 723), (2457, 773), (2456, 820), (2456, 883)], 16)) + bend((.823, .457), (.806, .312), (0, .312), .050) + bend((0, .312), (-.214, .312), (-.207, .361), .030), .006)
 REAR_DOOR = outline(_Bl[::-1] + bend((-.207, .361), (-.214, .312), (-.5, .312), .030) + bend((-.5, .312), (-.835, .312), (-.880, .50), .080) + [(-.895, .55), (-.945, .66), (-1.03, .775), (-1.13, .85), (-1.225, .895)]
@@ -430,7 +384,7 @@ def pillar_y(z):
 
 
 def cowl_x(y):
-    return 1.118 - .10 * y * y
+    return 1.250 - .30 * y * y
 
 
 def roof_front(y):
@@ -467,7 +421,7 @@ def screen_cut(x, y, z):
 
 
 def backlight_edge(x, y, z):
-    f = np.maximum(tailgate_region(x, y, z) + .006, BACK_LOW + .01 * y * y - z)
+    f = np.maximum(np.maximum(tailgate_region(x, y, z) + .006, np.abs(y) - gate_y(z) + .024), BACK_LOW + .01 * y * y - z)
     return np.maximum(f, np.maximum(z - BACK_TOP, x + 1.85))
 
 
@@ -517,7 +471,7 @@ def solid(x, y, z):
     f = recess(f, np.maximum(grille_sd(y, z), front), .012 + .038 * sstep(.56, .50, ay), .005)
     f = recess(f, np.maximum(band_sd(y, z), front + .3), .004, .003)
     f = recess(f, np.maximum(intake_sd(y, z), front), .060, .006)
-    f = recess(f, np.maximum(fogbox_sd(y, z), front + .3), .013, .006)
+    f = recess(f, np.maximum(fogbox_sd(y, z), front + .3), .007, .010)
     f = recess(f, tail_sd(x, y, z), .014)
     f = recess(f, np.maximum(hex_sd(y, z), rear), .010, .006)
     f = recess(f, np.maximum(bracket_sd(y, z), rear), .004, .003)
@@ -540,10 +494,10 @@ DOORS = {"Door FL": (FRONT_DOOR, 1), "Door FR": (FRONT_DOOR, -1),
 
 
 # The bonnet's shut line: across the nose above the grille, along the lamp, round over the wing and up to the screen.
-_half = [(2.040, 0.), (2.047, .10), (2.048, .24), (2.040, .384), (2.020, .480), (1.985, .552), (1.890, .646), (1.800, .722), (1.752, .752), (1.722, .728), (1.691, .712), (1.630, .712), (1.532, .750), (1.393, .796), (1.290, .810), (1.215, .808), (1.165, .788), (1.110, .745), (1.090, .690), (1.092, .600)]
-_BONNET = _half + [(cowl_x(b) + .012, b) for b in (.45, .30, .15, 0.)]
-_BONNET = np.array(arc(_BONNET[:9], .02) + arc(_BONNET[9:], .02)[:-1])
-_BONNET = np.array([tuple(p) for p in _BONNET] + [(a, -b) for a, b in _BONNET[::-1][:-1]])
+_half = [(2.181, 0.), (2.178, .10), (2.167, .20), (2.150, .30), (2.140, .35), (2.130, .42), (2.120, .49), (2.103, .538), (2.085, .562), (2.050, .589), (1.985, .637), (1.91, .688), (1.845, .733), (1.805, .758), (1.775, .765), (1.745, .753), (1.71, .746), (1.635, .750), (1.543, .757), (1.412, .763), (1.286, .772), (1.190, .779), (1.150, .770), (1.112, .742), (1.092, .716), (1.094, .690)]
+_BONNET = [(cowl_x(b) + .012, b) for b in (.60, .50, .40, .30, .20, .10, 0.)]
+_BONNET = np.array(arc(_half[:8], .02)[:-1] + arc(_half[7:14], .02)[:-1] + arc(_half[13:], .02)[:-1] + _BONNET)
+_BONNET = np.array([tuple(p) for p in _BONNET] + [(a, -b) for a, b in _BONNET[::-1][1:-1]])
 BONNET_LOW = .885
 
 
@@ -558,12 +512,13 @@ def tailgate_region(x, y, z):
     """Below the window the cut runs through the lamps at a set width; beside the window it follows the rear pillar."""
     ay = np.abs(y)
     low = np.maximum(smax((ay - gate_y(z)) * .92, GATE_LOW + .008 * np.clip(.6 - ay, 0, 1) - z, .05), z - 1.268)
+    low = np.maximum(low, (x - gate_x(z) - 1.5 * np.maximum(1.26 - z, 0)) * .55)      # no sliver of the side wall behind the window's edge
     up = np.maximum((x - gate_x(z)) * .85, 1.262 - .10 * sstep(.645, .60, ay) - z)
     return np.maximum(np.minimum(low, up), x - GATE_X)
 
 
 LIDS = {'Bonnet': bonnet_region, 'Tailgate': tailgate_region}
-LID_GAP = .0028
+LID_GAP = .0021
 
 
 def shell(x, y, z):

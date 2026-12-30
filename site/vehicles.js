@@ -259,6 +259,22 @@ export const VEHICLES = {
       ['Stealth black', '#17181a', '#0c0d0f'],
     ],
   },
+  g63: {
+    kind: 'car', modern: true, name: 'G 63', full: 'Mercedes-AMG G 63', years: '2018 – 2023', stage: '#b9b2a4', ink: 'dark',
+    file: 'g63.glb', prefix: 'g63-',
+    ...archives('g63'),
+    tagline: 'A square-cut off-roader with a V8 and pipes in its sides.',
+    halfLength: 2.44,
+    paints: [
+      ['Selenite grey', '#5d6164', '#4a4e52'],
+      ['Obsidian black', '#15171a', '#07080a'],
+      ['Brilliant blue', '#16458f', '#0c347c'],
+      ['Polar white', '#f0f0ed', '#e7e7e3'],
+      ['Hyacinth red', '#7d1119', '#67090f'],
+      ['Emerald green', '#1d3a2f', '#0f2a20'],
+      ['Iridium silver', '#b4b8bb', '#a2a7ab'],
+    ],
+  },
   bullet: {
     kind: 'bike', name: 'Bullet 350', full: 'Royal Enfield Bullet', years: '1955 – 2010', stage: '#b8432f', ink: 'light',
     file: 'bullet.glb', prefix: 'bullet-',

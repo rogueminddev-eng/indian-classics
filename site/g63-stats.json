@@ -1,0 +1,42 @@
+{
+ "dimensions": [
+  {
+   "label": "Length",
+   "model": 4.883,
+   "real": 4.873
+  },
+  {
+   "label": "Width",
+   "model": 1.977,
+   "real": 1.984
+  },
+  {
+   "label": "Height",
+   "model": 1.964,
+   "real": 1.969
+  },
+  {
+   "label": "Wheelbase",
+   "model": 2.89,
+   "real": 2.89
+  }
+ ],
+ "figures": [
+  {
+   "value": "1.73 M",
+   "label": "triangles in the web model"
+  },
+  {
+   "value": "56 of 56",
+   "label": "door positions clear, 0–65° in 5° steps"
+  },
+  {
+   "value": "24 of 24",
+   "label": "wheel positions clear the arches"
+  },
+  {
+   "value": "385",
+   "label": "named parts"
+  }
+ ]
+}

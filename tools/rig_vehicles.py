@@ -287,7 +287,7 @@ VEHICLES = {
                    lamp('HeadLow_{s}', 'Headlamp low {s}', kind='low', lens='Head_{s}'),
                    lamp('HeadHigh_{s}', 'Headlamp high {s}', kind='high', lens='Head_{s}'),
                    lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'),
-                   lens('Indicator_F{s}', 'Corner lamp {s}'), lamp('Indicator_F{s}', 'Corner lamp {s}', kind='indicator'))
+                   lens('Indicator_F{s}', 'Corner lamp {s}', mat='Lamp reflector'), lamp('Indicator_F{s}', part('Corner lamp {s}', mat='Lamp reflector'), kind='indicator'))
         + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
         + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'), *tail('Tail lamp boot {s}', '_Boot_{s}', mat='Tail lamp'),
                lens('Indicator_R{s}', 'Tail lamp {s}', mat='Headlamp'), lamp('Indicator_R{s}', part('Tail lamp {s}', mat='Headlamp'), kind='indicator'))

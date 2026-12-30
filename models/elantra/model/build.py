@@ -28,7 +28,7 @@ ratio = float(args[2]) if len(args) > 2 else 1.0
 out.mkdir(parents=True, exist_ok=True)
 anchors = json.loads((parts / 'anchors.json').read_text())
 
-AXLE_X, AXLE_Z, TRACK_Y = 1.350, (.309, .309), (.782, .786)   # front, rear
+AXLE_X, AXLE_Z, TRACK_Y = 1.350, (.309, .309), (.7745, .779)   # front, rear
 AXLE_OFFSET = 0.
 
 
@@ -111,12 +111,19 @@ M.update({
     'screen': material('Touch screen', (.004, .010, .018), 0, .12, .6),
 })
 M.update({
-    'wine': material('Tail lamp dark', (.075, .004, .005), 0, .12, .6),
-    'smoked': material('Tail lamp smoke', (.19, .12, .12), .05, .16, .6),
+    'wine': material('Tail lamp dark', (.060, .002, .003), 0, .12, .5),
+    'smoked': material('Tail lamp smoke', (.050, .010, .011), 0, .14, .5),
     'garnish': material('Pillar garnish', (.62, .63, .65), .80, .30, .3),
-    'cloth_light': material('Seat cover beige', (.42, .36, .28), 0, .75),
+    'cloth_light': material('Seat cloth dark', (.040, .040, .044), 0, .85),
+    'strip': material('Waist strip', (.50, .51, .53), .90, .22),
+    'glass': material('Glass', (.045, .055, .055), 0, .02, 0, .52, 1),
+    'housing': material('Headlamp housing', (.008, .009, .010), .20, .45, sheen=.08),
+    'lens': material('Headlamp glass', (.10, .11, .12), 0, .03, 0, .05, 1, sheen=.08),
+    'handle': material('Handle chrome', (.52, .53, .55), 1, .13),
+    'bezel': material('Lamp bezel', (.40, .41, .43), .85, .22),
     'blade': material('Wheel dark grey', (.035, .036, .040), .35, .36, .4),
-    'bars': material('Satin bars', (.42, .43, .45), .80, .28, .3),
+    'bars': material('Satin bars', (.36, .37, .39), .85, .24, .3),
+    'unit': material('Headlamp unit', (.085, .090, .100), .85, .16),
     'light': material('Light bar', (.86, .89, .92), 0, .20, 0, 1, 0, .25),
 })
 IDS = ['paint', 'trim', 'seal', 'chrome', 'black', 'glass']
@@ -206,6 +213,16 @@ def load_part(name, parent=None, sharp=38, swap={}):
         # The hidden inner skin needs none of that.
         hidden = lo_c == 1
         hidden &= hi_c == 1
+        if name == 'Body':
+            deep = np.load(parts / 'depth.npy')
+            hidden |= (lo_c == hi_c) & (((deep > .015) & (np.abs(v[:, 0]) < 1.65)) | ((deep > .045) & (lo_c == 4)))
+            # The liners show round the wheels.
+            arch = np.minimum(np.hypot(v[:, 0] - 1.35, v[:, 2] - .309), np.hypot(v[:, 0] + 1.35, v[:, 2] - .309)) < .42
+            hidden &= ~(arch & (np.abs(v[:, 1]) > .62))
+        if name == 'Wheel':                       # the back of the wheel's face
+            up = np.full(len(v), -1.)
+            np.maximum.at(up, f.ravel(), np.repeat(n[:, 2], 3))
+            hidden |= up < .1
         protect[hidden] = False
         # And a narrow band beside them, so tilted edge normals never spread over long triangles.
         for _ in range(1):
@@ -222,7 +239,7 @@ def load_part(name, parent=None, sharp=38, swap={}):
         print('PART', name, 'faces', len(f), 'kept', kept, 'ratio', round(mod.ratio, 3))
         mod.vertex_group = group.name
         mod.vertex_group_factor = 1.0
-        mod.use_symmetry = bool(abs(cen[:, 1].mean()) < .1)
+        mod.use_symmetry = False               # the mirrored collapse folds flat panels back on themselves
         mod.symmetry_axis = 'Y'
         bpy.context.view_layer.objects.active = ob
         with bpy.context.temp_override(object=ob, active_object=ob):
@@ -531,7 +548,7 @@ def rounded_rect(hy, z0, z1, r, step=.006):
 
 
 # Panels from the field.
-load_part('Body')
+load_part('Body', swap={'smoked': 'gloss'})
 load_part('Glass', sharp=60)
 bonnet = lids.hang(globals(), 'Bonnet', (1.150, 0, 1.000), -44, ['Bonnet'])
 boot = lids.hang(globals(), 'Boot', (-1.800, 0, 1.150), 68, ['Boot'])
@@ -544,19 +561,19 @@ for name in ('Door FL', 'Door FR', 'Door RL', 'Door RR'):
     load_part(name + ' glass', hinge, sharp=60)
     # Bright pull handle over a dished finger recess.
     hx, hy, hz, nx, ny, nz = anchors['handle_front' if front else 'handle_rear']
-    f = face_frame(Vector((hx, side * hy, hz)), (nx, side * ny, nz)) @ Matrix.Rotation(radians(-3.5 * side), 4, 'X')
-    grip = [f @ Vector((q, v, .002)) for v, q in ((-.128, .004), (-.108, .018), (-.070, .029), (0, .034), (.070, .029), (.108, .018), (.128, .004))]
+    f = face_frame(Vector((hx, side * hy, hz)), (nx * .25, side * ny, nz)) @ Matrix.Rotation(radians(-2.5 * side), 4, 'X')
+    grip = [f @ Vector((q, v, .002)) for v, q in ((-.116, .003), (-.100, .013), (-.066, .021), (0, .025), (.066, .021), (.100, .013), (.116, .003))]
     grip = smooth_path(grip, 5)
-    mesh_object(name + ' handle', merged(sweep(grip, superellipse(.0075, .0150, 3, 18), (0, 0, 1), scale=end_taper(grip, .02, .45)),
-                                         rbox((.014, .024, .024), .005, f @ Matrix.Translation((.001, .122, .002))),
-                                         rbox((.014, .024, .024), .005, f @ Matrix.Translation((.001, -.122, .002)))), 'chrome', hinge, sharp=60)
+    mesh_object(name + ' handle', merged(sweep(grip, superellipse(.0060, .0112, 2.6, 18), (0, 0, 1), scale=end_taper(grip, .02, .45)),
+                                         rbox((.010, .020, .018), .004, f @ Matrix.Translation((.001, .110, .002))),
+                                         rbox((.010, .020, .018), .004, f @ Matrix.Translation((.001, -.110, .002)))), 'handle', hinge, sharp=60)
 
 
 # Wheels: 225/45 R17 on machined alloys with ten slim spokes in pairs; mesh.py cut the face from its traced outlines.
 def tyre_profile(R, W):
     r0 = .2272
     h = R - r0
-    half = [(0, .84), (.10, .93), (.32, 1.0), (.58, .985), (.80, .93), (.93, .84), (.985, .68), (1.0, .40), (1.0, 0)]
+    half = [(0, .84), (.08, .915), (.13, .945), (.15, .975), (.32, 1.0), (.55, .985), (.68, .960), (.70, .945), (.82, .915), (.93, .845), (.975, .75), (.995, .66), (1.0, .60), (1.0, .565), (.945, .55), (.945, .47), (1.0, .455), (1.0, .32), (1.0, .175), (.945, .16), (.945, .08), (1.0, .065), (1.0, 0)]
     left = [(r0 + h * a, -W / 2 * b) for a, b in half]
     return left + [(r, -w) for r, w in left[-2::-1]]
 
@@ -571,7 +588,7 @@ def treaded(profile, segments=256, frame=Matrix(), blocks=64, depth=.0050):
             for i in range(segments):
                 t = 2 * pi * i / segments
                 rr = r
-                if r > rmax - .001 and abs(a) < wmax * .7:
+                if r > rmax - .001 or (abs(a) > wmax * .6 and r > rmax - .0085):
                     g = sin(blocks * t + 34 * abs(a) + (1.3 if a > 0 else 0))
                     k = min(1, max(0, (g - .35) / .4))
                     rr = r - depth * k * k * (3 - 2 * k)
@@ -610,7 +627,7 @@ for name, sx, sy in (('FL', 1, 1), ('FR', 1, -1), ('RL', -1, 1), ('RR', -1, -1))
     e = 0 if sx > 0 else 1
     axle = empty('Axle ' + name, (sx * AXLE_X, sy * TRACK_Y[e], AXLE_Z[e]))
     frame = axis_frame(axle.location, (0, sy, 0), (0, 0, 1))
-    mesh_object('Tyre ' + name, treaded(tyre_profile(.3155, .225), 256, frame), 'tyre', axle, sharp=50)
+    mesh_object('Tyre ' + name, treaded(tyre_profile(.3155, .2185), 256, frame), 'tyre', axle, sharp=50)
     mesh_object('Wheel rim ' + name, lathe(barrel, 96, frame, cap=False), 'gloss', axle)
     mesh_object('Wheel lip ' + name, lathe([(.2245, .0590), (.2262, .0640), (.2298, .0655), (.2310, .0600)], 96, frame, cap=False), 'wheel', axle)
     if name == 'FL':
@@ -651,7 +668,7 @@ for row in anchors['bars']:
     p = [Vector(q[:3]) for q in row]
     p = [Vector((q.x, -q.y, q.z)) for q in p[::-1]] + p
     p = smooth_path(p, 3)
-    bright.append(sweep([q - X * .012 for q in p], superellipse(.0042, .0050, 3, 12), (0, 0, 1)))
+    bright.append(sweep([q - X * .012 for q in p], superellipse(.0024, .0042, 3, 12), (0, 0, 1)))
     blades.append(sweep([q - X * .036 + Vector((0, 0, .004)) for q in p], superellipse(.0050, .021, 3, 12), (0, 0, 1)))
 mesh_object('Grille bars', merged(*bright), 'bars', sharp=60)
 for y0, y1 in ((.119, .119), (.328, .293)):
@@ -665,7 +682,7 @@ for s, sy in (('L', 1), ('R', -1)):
     p = [Vector((q[0], sy * q[1], q[2])) for q in anchors['chrome']]
     up_ = [Vector((q[3], sy * q[4], q[5])) for q in anchors['chrome']]
     p = [q - n * .001 for q, n in zip(p, up_)]
-    mesh_object('Brow ' + s, sweep(smooth_path(p, 3), superellipse(.0052, .0045, 3, 12), (0, 0, 1), scale=end_taper(smooth_path(p, 3), .03, .3)), 'bars', sharp=60)
+    mesh_object('Brow ' + s, sweep(smooth_path(p, 3), superellipse(.0030, .0040, 3, 12), (0, 0, 1), scale=end_taper(smooth_path(p, 3), .03, .3)), 'bars', sharp=60)
 
 # Bright strip under the side windows: swept between its two traced edges, a stretch on each door.
 for where, rows in anchors['belt'].items():
@@ -683,15 +700,15 @@ for where, rows in anchors['belt'].items():
             bm.faces.new(sec[0][::-1])
             bm.faces.new(sec[-1])
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        mesh_object(f'Window strip {where} {s}', strip, 'chrome', None if where == 'body' else hinges[f'Door {where[0].upper()}{s}'], sharp=50)
+        mesh_object(f'Window strip {where} {s}', strip, 'strip', None if where == 'body' else hinges[f'Door {where[0].upper()}{s}'], sharp=50)
 
 # Badges. The name is set in wide, leaning capitals.
 BOLD = Matrix(((1.55, .30, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
 HEAVY = True
 a = anchors['badge']
 f = face_frame(Vector((skin_x(0, .655) - .002, 0, .655)), (1, 0, .02))
-mesh_object('Badge front back', prism(oval(.104, .050), .030, f, .002), 'gloss')
-mesh_object('Badge front', hyundai(.105, f, .008), 'chrome')
+mesh_object('Badge front back', prism(oval(.0890, .0430), .030, f, .002), 'gloss')
+mesh_object('Badge front', hyundai(.0905, f, .007), 'chrome')
 a = anchors['badge_rear']
 mesh_object('Badge rear', hyundai(.079, face_frame(Vector((a[0] - .002, 0, a[2])), a[3:6]), .006), 'chrome')
 
@@ -711,7 +728,7 @@ def lettering(name, word, key, size, at):
 
 
 lettering('Badge name', 'ELANTRA', 'name', .0200, [i / 6 for i in range(7)])
-lettering('Badge trim', 'SX', 'trim', .0190, (.25, .75))
+lettering('Badge trim', 'SX', 'trim', .0190, (.36, .62))
 
 # Lamps: mesh.py cut the lenses out of the body's own skin, so they sit flush.
 def recolour(name, mat):
@@ -725,25 +742,33 @@ for s, sy in (('L', 1), ('R', -1)):
     load_part('Headlamp DRL ' + s, sharp=60)
     recolour('Headlamp DRL ' + s, 'drl')
     load_part('Headlamp lens ' + s, sharp=60, swap={'glass': 'lens'})
-    load_part('Fog lamp ' + s, sharp=60)
+    load_part('Fog lamp ' + s, sharp=60, swap={'lampglass': 'flasher'})
     bpy.data.objects['Fog lamp ' + s].name = 'Corner lamp ' + s
-    recolour('Corner lamp ' + s, 'flasher')
     load_part('Tail lamp ' + s, sharp=60, swap={'smoke': 'gloss'})
     load_part('Tail lamp boot ' + s, sharp=60, swap={'smoke': 'gloss'})
     load_part('Rear fog lamp ' + s, sharp=60)
     bpy.data.objects['Rear fog lamp ' + s].name = 'Reflector ' + s
     load_part('Reversing lamp ' + s, sharp=60)
-    # Four small LED reflectors in a row behind the lens: the outer pair dips, the inner pair is main beam.
+    # Four square LED units side by side, each in a thin bright frame: the outer pair dips, the inner pair is main beam.
     for (nm, ks) in (('Headlamp low ', (2, 3)), ('Headlamp high ', (0, 1))):
-        cups, rings = [], []
+        cups, rings, boxes = [], [], []
         for k in ks:
             q = anchors['units'][k]
-            r = .0205 + .0030 * k
-            f = axis_frame(Vector((q[0], sy * q[1], q[2])), (1, sy * .25, 0))
-            cups.append(lathe([(0, .004), (r * .30, .003), (r * .42, -.004), (r * .55, -.010), (r * .82, -.002), (r, .010)], 40, f))
-            rings.append(lathe([(r * .98, .006), (r * 1.0, .012), (r * 1.10, .011), (r * 1.12, .0)], 40, f, cap=False))
-        mesh_object(nm + s, merged(*cups), 'flasher', sharp=50)
-        mesh_object(nm.strip() + ' frame ' + s, merged(*rings), 'silver', sharp=50)
+            a_, b_ = (Vector(anchors['units'][n_][:3]) for n_ in ((k, k + 1) if k < 3 else (2, 3)))
+            w, h = (a_ - b_).length * .43, .0200 + .0038 * k           # half sizes
+            f = face_frame(Vector((q[0], sy * q[1], q[2])), (1, sy * .42, .04))
+            loop = [f @ Vector((.004, w * a, h * b)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            loop = [loop[n_] + (loop[(n_ + 1) % 4] - loop[n_]) * t for n_ in range(4) for t in np.linspace(.08, .92, 8)]
+            rings.append(sweep(loop, superellipse(.0024, .0060, 3, 10), f.to_3x3() @ Vector((1, 0, 0)), closed=True))
+            boxes.append(rbox((.012, w * 1.9, h * 1.9), .002, f @ Matrix.Translation((-.010, 0, 0))))
+            cups += [rbox((.014, w * 1.25, h * .62), .0045, f @ Matrix.Translation((-.0035, 0, h * c_)), 4) for c_ in (.42, -.42)]
+        mesh_object(nm + s, merged(*cups), 'unit', sharp=50)
+        mesh_object(nm.strip() + ' frame ' + s, merged(*rings), 'bezel', sharp=50)
+        mesh_object(nm.strip() + ' box ' + s, merged(*boxes), 'gloss', sharp=50)
+    q = anchors['foglamp'][0]
+    f = axis_frame(Vector((q[0], sy * q[1], q[2])), (1, sy * .55, 0))
+    mesh_object('Corner cup ' + s, lathe([(0, .003), (.007, .0025), (.0085, .0005), (.0085, -.002)], 32, f), 'bezel', sharp=50)
+    mesh_object('Headlamp edge ' + s, sweep([Vector((q_[0], sy * q_[1], q_[2])) for q_ in anchors['lampedge']], superellipse(.0016, .0030, 3, 10), (0, 0, 1)), 'bezel')
 a = anchors['stop']
 mesh_object('High stop lamp', rbox((.018, .230, .016), .004, Matrix.Translation((a[0] + .075, 0, a[2] - .020))), 'tail')
 mesh_object('High stop housing', rbox((.060, .260, .030), .010, Matrix.Translation((a[0] + .108, 0, a[2] - .028)), 4), 'dash')
@@ -768,14 +793,14 @@ z0 = .508
 px = max(skin_x(y, z) for y in (-.25, -.1, 0, .1, .25) for z in (z0 - .05, z0 + .05)) + .004
 mesh_object('Plate front rim', rbox((.030, .512, .122), .004, Matrix.Translation((px - .010, 0, z0))), 'black')
 mesh_object('Plate front', rbox((.004, .500, .110), .0019, Matrix.Translation((px + .0065, 0, z0))), 'plate')
-text_object('Plate front text', 'ELANTRA', .050, axis_frame(Vector((px + .0088, 0, z0 - .002)), (1, 0, 0)), 'ink')
+text_object('Plate front text', 'ELANTRA', .050, axis_frame(Vector((px + .0088, 0, z0 - .002)), (1, 0, 0)) @ BOLD, 'ink')
 x, y, z, nx, ny, nz = anchors['plate_rear']
 x, z = x + .016, .515                     # it sits in the recess of the bumper
 g = face_frame(Vector((x, 0, z)), (-1, 0, 0))
 f = axis_frame(Vector((x, 0, z)), (-1, 0, 0))
 mesh_object('Plate rear rim', prism([(-.256, -.061), (.256, -.061), (.256, .061), (-.256, .061)], .034, g @ Matrix.Translation((.004, 0, 0)), .003), 'black')
 mesh_object('Plate rear', prism([(-.250, -.055), (.250, -.055), (.250, .055), (-.250, .055)], .008, g @ Matrix.Translation((.007, 0, 0)), .002), 'plate')
-text_object('Plate rear text', 'ELANTRA', .050, f @ Matrix.Translation((0, -.003, .0072)), 'ink')
+text_object('Plate rear text', 'ELANTRA', .050, f @ Matrix.Translation((0, -.003, .0072)) @ BOLD, 'ink')
 for s, sy in (('L', 1), ('R', -1)):
     mesh_object('Plate lamp ' + s, rbox((.014, .034, .008), .003, Matrix.Translation((x - .003, sy * .085, .5900))), 'lampglass')
 
@@ -794,9 +819,9 @@ for s, sy in (('L', 1), ('R', -1)):
         def make(bm):
             bmesh.ops.create_uvsphere(bm, u_segments=56, v_segments=36, radius=1)
             for v in bm.verts:
-                q_ = [copysign(abs(c) ** .62, c) for c in v.co]
+                q_ = [copysign(abs(c) ** .72, c) for c in v.co]
                 u = q_[1] * sy
-                v.co = Vector((max(q_[0] * (.098 - .020 * u), -.026), q_[1] * .100, q_[2] * (.064 - .016 * u) - .004 * u))
+                v.co = Vector((max(q_[0] * (.098 - .020 * u), -.026), q_[1] * .116, q_[2] * (.068 - .016 * u) - .004 * u))
             cut = .026
             low = part == 'low'
             bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, -cut), plane_no=(0, sy * -.06, -1 if not low else 1), clear_outer=True)
@@ -827,8 +852,8 @@ for s, sy in (('L', 1), ('R', -1)):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh_object('Mirror rim ' + s, lambda bm: pane(bm, .0035, -.0275, -.020), 'black', door_, sharp=40)
     mesh_object('Mirror glass ' + s, lambda bm: pane(bm, 0, -.0285, -.022), 'reflector', door_, sharp=40)
-    strip = [head @ Vector((.0985 * (1 - abs(t) ** 2.8 * .42) - .012 * t, sy * .097 * t, -.028 + .004 * t)) for t in np.linspace(-.30, .97, 18)]
-    mesh_object('Mirror indicator ' + s, sweep(strip, superellipse(.0045, .0050, 3, 12), (0, 0, 1), scale=end_taper(strip, .012, .3)), 'clear', door_)
+    strip = [head @ Vector((.0985 * (1 - abs(t) ** 2.8 * .42) - .012 * t, sy * .112 * t, -.028 + .004 * t)) for t in np.linspace(-.30, .97, 18)]
+    mesh_object('Mirror indicator ' + s, sweep(strip, superellipse(.0030, .0040, 3, 12), (0, 0, 1), scale=end_taper(strip, .012, .3)), 'bezel', door_)
 
 # Windscreen wipers, parked towards the car's left.
 for i, (pv, bl) in enumerate(zip(anchors['wiper'], anchors['blade'])):

@@ -216,6 +216,12 @@ def skin(x, y, z):
     m[F.screen_edge(x, y, z) < .0032] = DARK        # printed black border of the bonded glass
     m[(F.screen_edge(x, y, z) < .0032) & (x > F.cowl_x(y) - .070)] = SEAL
     m[F.backlight_edge(x, y, z) < .0032] = DARK
+    top = z > 1.25
+    if top.any():
+        r = F.sunroof(x, y, z)
+        m[r < 0] = SMOKE
+        m[np.abs(r) < .0022] = SEAL
+        m[F.ditch(x, y, z) < .0030] = SEAL
     deep = so < -.0085
     m[front & deep & ((lamp < .006) | (grille < .006) | (fog < .006))] = BLACK
     m[front & (grille < .0030) & (so > -.012)] = BLACK
@@ -309,6 +315,12 @@ def seen(frame, pts, grow=0.):
     return lambda x, y, z: np.maximum(F.rounded(*F.shot(frame, x, y, z)[:2], *q) * .0045 + grow, 1.2 - np.abs(x))
 
 
+def fog_mat(x, y, z):
+    """The clear lamp above, dark slats below it."""
+    v = F.shot(6, x, y, z)[1]
+    return np.where((v > 299) & ((v - 299) % 3.2 > 1.3), DARK, CLEAR)
+
+
 if want('lamps'):
     full = lambda k: lambda x, y, z: np.full(x.shape, k)
     for s, sy in (('L', 1), ('R', -1)):
@@ -317,7 +329,7 @@ if want('lamps'):
         patch('Headlamp lens ' + s, .0005, lambda x, y, z: F.headlamp_sd(x, y, z) + .0025, lo, hi, full(GLASS))
         patch('Headlamp back ' + s, .0360, lambda x, y, z: F.headlamp_sd(x, y, z) + .0030, lo, hi, full(DARK))
         patch('Headlamp DRL ' + s, .0100, lambda x, y, z: np.maximum(F.headlamp_sd(x, y, z) + .004, np.minimum(seen(6, F.DRL_BAR)(x, y, z), np.minimum(seen(6, F.DRL_IN)(x, y, z), seen(6, F.DRL_OUT)(x, y, z)))), lo, hi, full(CLEAR))
-        patch('Fog lamp ' + s, .0060, F.fog_lens_sd, (1.55, ys[0], .24), (2.32, ys[1], .60), full(CLEAR))
+        patch('Fog lamp ' + s, .0120, F.fog_lens_sd, (1.55, ys[0], .24), (2.32, ys[1], .60), fog_mat)
         rl, rh = (-2.37, min(sy * .26, sy * .93), .78), (-1.55, max(sy * .26, sy * .93), 1.08)
         lid = lambda x, y, z: F.gate_sd(y, z)
         patch('Tail lamp ' + s, -.002, lambda x, y, z: np.maximum(F.tail_sd(x, y, z) + .0025, .0035 - lid(x, y, z)), rl, rh, tail_mat)
@@ -427,7 +439,7 @@ def belt():
     line = np.stack([np.interp(t, d, line[:, k]) for k in (0, 1)], 1)
     run = np.gradient(line, axis=0)
     out = np.stack([-run[:, 1], run[:, 0]], 1) / np.linalg.norm(run, axis=1)[:, None]
-    low, up = F.lift(0, line + out * 2.3, 0., O), F.lift(0, line + out * .3, 0., O)
+    low, up = F.lift(0, line + out * 1.7, 0., O), F.lift(0, line + out * .6, 0., O)
     for name, ol in (('front', F.FRONT_DOOR), ('rear', F.REAR_DOOR), ('body', None)):
         cut = []
         for e in (low, up):
@@ -447,7 +459,7 @@ anchors = {
     'mirror': side(.760, .985), 'badge': ahead(0, .652), 'plate_front': ahead(0, .480), 'plate_rear': behind(0, .505),
     'camera_rear': px(27, [(F.CX, 180)])[0], 'badge_rear': px(27, [(F.CX, 203)])[0],
     'name': [behind(y, .822) for y in np.linspace(.262, -.262, 13)], 'trim': px(27, M27(between((645, 238.6), (661, 238.3), 5))),
-    'units': px(6, F.UNITS, .024),
+    'units': px(6, F.UNITS, .022), 'foglamp': px(6, [(493.5, 294)], .0125), 'lampedge': px(6, F.arc([(398, 254.4), (430, 254.4), (470, 253.0), (500, 250.8)], 6), .006),
     'wiper': [[above(1.380, -.07), above(1.25, -.27)], [above(1.185, .550), above(1.1, .29)]],
     'blade': [[above(x, y) for x, y in zip(np.linspace(a, b, 5), np.linspace(c, d, 5))] for a, b, c, d in ((1.368, 1.160, -.100, -.470), (1.180, 1.300, .520, .08))],
     'grille': [[ahead(y, z) for y in np.linspace(-.70, .70, 141)] for z in np.linspace(.27, .74, 48)],

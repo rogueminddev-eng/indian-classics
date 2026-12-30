@@ -63,7 +63,7 @@ def trace(cut, x0, x1, step=.012):
     rows = []
     for depth, want in ((0., .0036), (-F.SHELL - .001, .0120)):
         q = p + nrm * depth
-        room = np.min([F.door_region(q[:, 0], q[:, 1], q[:, 2], *d) for d in F.DOORS.values()], axis=0) - F.GAP
+        room = np.min([F.door_region(q[:, 0], q[:, 1], q[:, 2], *d) for d in F.DOORS.values()], axis=0) - F.GAP - .0006
         half = np.clip((room - .0025) / 1.15, .0030, want)
         step_in = np.maximum(0, half * 1.15 + .0025 - room)
         kernel = np.ones(5) / 5
@@ -72,7 +72,7 @@ def trace(cut, x0, x1, step=.012):
     return np.hstack([rows[0], nrm, rows[1], rows[2], rows[3]]).round(5).tolist()
 
 
-def door_strip(ol, step=.012, depth=F.SHELL + .0115):
+def door_strip(ol, step=.012, depth=F.SHELL + .0133):
     """The middle line of the rubber strip that closes a door gap from inside: along the door's outline, behind both panels."""
     xs, zs = np.linspace(-1.45, 1.15, 651), np.linspace(.20, 1.44, 311)
     X, Z = np.meshgrid(xs, zs, indexing='ij')
@@ -95,7 +95,7 @@ def door_strip(ol, step=.012, depth=F.SHELL + .0115):
         y = (np.roll(y, 1) + 2 * y + np.roll(y, -1)) / 4
     g /= np.linalg.norm(g, axis=1)[:, None]
     # The gap is cut straight across the car, so the strip sits straight behind it even where the frame leans in.
-    y = y - np.minimum((depth + sunk) / np.maximum(g[:, 1], .3), .07)
+    y = y - np.minimum((depth + sunk) / np.maximum(g[:, 1], .3), .09)
     return np.hstack([np.stack([x, y, z], 1), g]).round(5).tolist()
 
 
@@ -105,3 +105,7 @@ for k in ('screen', 'backlight'):
     a = np.array(out[k])
     print(k, len(a), a[:, :3].min(0).round(3), a[:, :3].max(0).round(3), 'largest gap', np.linalg.norm(a[:, :3] - np.roll(a[:, :3], 1, 0), axis=1).max().round(4))
 (Path(sys.argv[1]) / 'seals.json').write_text(json.dumps(out))
+
+# How deep every point of the body lies under the skin: build.py keeps the full detail only where it can be seen.
+v = np.load(Path(sys.argv[1]) / 'Body.npz')['v']
+np.save(Path(sys.argv[1]) / 'depth.npy', -F.lower_outer(v[:, 0], v[:, 1], v[:, 2]).astype(np.float32))

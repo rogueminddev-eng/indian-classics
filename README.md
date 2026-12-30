@@ -18,7 +18,7 @@ A 3D showroom of famous Indian cars and motorcycles, modelled in code with [Blen
 | Mahindra Scorpio-N (2026 face-lift) | 4.67 m | 4.662 m |
 | Tata Nexon (2023 face-lift) | 4.00 m | 3.995 m |
 | Mahindra XUV 7XO (2026 onwards) | 4.71 m | 4.695 m |
-| Hyundai Elantra (2019 face-lift) | 4.65 m | 4.62 m |
+| Hyundai Elantra (2019 face-lift) | 4.63 m | 4.62 m |
 | Tata Punch EV (2026 face-lift) | 3.87 m | 3.88 m |
 | Tata Harrier (2023 face-lift, diesel) | 4.607 m | 4.605 m |
 | Royal Enfield Bullet 350 (cast-iron engine) | 2.08 m | 2.12 m |

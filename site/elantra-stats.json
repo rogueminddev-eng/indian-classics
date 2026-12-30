@@ -2,17 +2,17 @@
  "dimensions": [
   {
    "label": "Length",
-   "model": 4.649,
+   "model": 4.628,
    "real": 4.62
   },
   {
    "label": "Width",
-   "model": 1.792,
+   "model": 1.786,
    "real": 1.8
   },
   {
    "label": "Height",
-   "model": 1.448,
+   "model": 1.46,
    "real": 1.465
   },
   {
@@ -23,7 +23,7 @@
  ],
  "figures": [
   {
-   "value": "2.09 M",
+   "value": "1.97 M",
    "label": "triangles in the web model"
   },
   {
@@ -35,7 +35,7 @@
    "label": "wheel positions clear the arches"
   },
   {
-   "value": "219",
+   "value": "227",
    "label": "named parts"
   }
  ]

@@ -25,7 +25,7 @@ AXLE_Z = (.309, .309)            # loaded radii, front and rear
 TRACK_Y = (.782, .786)
 WHEELHOUSE = (.480, .620)        # inner walls, front and rear: the front ones leave room to steer
 SHELL = 0.02
-GAP = 0.0030
+GAP = 0.0021
 EDGE = 0.0035
 HALF_W = 0.900
 
@@ -97,15 +97,51 @@ def shot_sd(frame, x, y, z, pts, r):
 
 # --- Skin: a grid of distances, 1 cm apart, for the left half. ---
 _S = np.load(Path(__file__).with_name('skin.npz'))
-_GRID = spline_filter(_S['f'].astype(np.float64) / 1e4, 3, mode='mirror').astype(np.float32)
-_WIDE = spline_filter(_S['w'].astype(np.float64) / 1e4, 3, mode='mirror')
+_GRID = spline_filter(_S['f'].astype(np.float64) * _S['unit'], 3, mode='mirror')
+_WIDE = spline_filter(_S['w'].astype(np.float64) * _S['unit'], 3, mode='mirror')
 _SX, _SZ = float(_S['x0']), float(_S['z0'])
+_ALONG = spline_filter(_S['along'].astype(np.float64), 3, mode='mirror')      # way round the car, from the middle of the nose
+_FOLDS = _S['folds']
+
+
+def _ramp(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def pressed(u, v):
+    """The pressed folds: how far the metal stands out at u along the car and height v. Kind 0: it goes in below the line and comes back
+    slowly; 1: it swells out above the line to a crisp crest; 2: a facet standing further out below the line."""
+    h = np.zeros(np.shape(u))
+    for a, b, mid, half, c3, c2, c1, c0, kind, size, reach, lo, hi, r in _FOLDS:
+        e = 1.
+        if lo > 0:
+            e = e * _ramp(a - .02, a + lo, u)
+        if hi > 0:
+            e = e * (1 - _ramp(b - hi, b + .02, u))
+        d = v - np.polyval((c3, c2, c1, c0), np.clip((u - mid) / half, -1.15, 1.15))
+        up = lambda q: .5 * (q + np.sqrt(q * q + r * r))
+        if kind == 0:
+            q = up(-d) / reach
+            k = -q * np.exp(1 - q)
+        elif kind == 1:
+            k = np.exp(-up(d) / reach) * (1 - _ramp(0, .16, -d))
+        else:
+            q = up(-d) / reach
+            k = (q - .5 * (q - 1 + np.sqrt((q - 1) ** 2 + .02))) * (1 - _ramp(.25, .60, -d))
+        h = h + size * e * k
+    return h
 
 
 def skin(x, y, z):
     x, y, z = np.broadcast_arrays(x, np.abs(y), z)
     c = np.stack([((x - _SX) / .01).ravel(), (y / .01).ravel(), ((z - _SZ) / .01).ravel()])
-    return map_coordinates(_GRID, c, order=3, prefilter=False, mode='nearest', output=np.float64).reshape(x.shape)
+    f = map_coordinates(_GRID, c, order=3, prefilter=False, mode='nearest', output=np.float64)
+    near = np.abs(f) < .06
+    if near.any():
+        u = map_coordinates(_ALONG, c[:2, near], order=3, prefilter=False, mode='nearest')
+        f[near] -= pressed(u, z.ravel()[near]) * _ramp(.06, .03, np.abs(f[near]))
+    return f.reshape(x.shape)
 
 
 def half_width(x, z):
@@ -132,9 +168,13 @@ def lift(frame, pixels, depth=0., fn=None):
     fn = fn or skin
     at = _ray(frame, p)
     t = np.full(len(p), _D - 3.0)
+    near, at_near = np.full(len(p), 9.), t.copy()
     for _ in range(400):
         x, y, z = at(t)
-        t = t + np.clip((fn(x, y, z) + depth) * .6, -.02, .03)
+        f = fn(x, y, z) + depth
+        near, at_near = np.minimum(near, np.abs(f)), np.where(np.abs(f) < near, t, at_near)
+        t = t + np.clip(f * .6, -.02, .03)
+    x, y, z = at(np.where(np.abs(f) > .01, at_near, t))          # a mark just off the outline: the closest pass
     return np.stack([x, np.abs(y), z], 1)
 
 
@@ -293,10 +333,10 @@ LAMP = [(396, 254.6), (404, 250.2), (420, 245.2), (440, 239), (460, 233), (480, 
 DRL_BAR = [(401, 253.6), (423, 246.3), (447, 239.2), (470, 232.4), (490, 226.8), (511, 221.8), (509.5, 225.6), (489, 230.5), (470, 235.7), (447, 242.2), (424, 249.4), (419, 253.2)]      # the bright line above the lenses
 DRL_IN = [(505.4, 226.4), (509.6, 225.4), (498.6, 249.8), (494, 250.2)]                                    # and the two upright bands beside them
 DRL_OUT = [(513, 224.6), (523, 221.2), (508.6, 248.8), (501.8, 250.4)]
-UNITS = [(440.5, 248.3), (455.5, 247.2), (474, 245.2), (492.6, 242.6)]
+UNITS = [(440.5, 247.6), (456, 246.4), (474.5, 244.6), (493, 242.2)]
 GRILLE = [(CX, 244.8), (636, 245), (645.5, 247), (630, 254.6), (660, 257.6), (676.3, 269.5), (650, 290.6), (641, 298), (628, 319.3), (CX, 319.3)]
 FOG = [(480, 300.6), (505.4, 275.2), (510.4, 320.8), (505.5, 320.6)]                                       # the black corner with the fog lamp
-FOG_LENS = [(483, 300.6), (497.5, 285.2), (499.6, 313.2)]
+FOG_LENS = [(483, 300.4), (497.8, 285), (499.4, 313)]
 LIP_BLACK = [(CX, 319.6), (640, 315.6), (650, 316.6), (685, 322.3), (712, 315.2), (719, 309), (722, 311), (718, 318.5), (686, 327.2), (648, 321.6), (CX, 321.8)]      # the black line under grille and corners
 LIP_LOW = [(CX + 2, 327.2), (645, 326.6), (686, 333), (720, 325.6)]                                        # everything below this is black
 
@@ -310,7 +350,7 @@ low_z = curve(_low[:, 1], _low[:, 2])
 
 
 def headlamp_sd(x, y, z):
-    return np.maximum(lamp_sd(x, y, z), .006 - sd_poly(x, y, _BONNET))        # clear of the bonnet's edge
+    return np.maximum(lamp_sd(x, y, z), .0045 - sd_poly(x, y, _BONNET))        # clear of the bonnet's edge
 
 
 # --- Rear, traced on frames 27 (straight on, right half mirrored) and 30 (three-quarter). ---
@@ -450,6 +490,41 @@ def outer(x, y, z):
     return lower_outer(x, y, z)
 
 
+def seg_dist(x, y, pts):
+    """Distance from an open line in plan."""
+    d = None
+    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+        t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
+        e = np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))
+        d = e if d is None else np.minimum(d, e)
+    return d
+
+
+def _plan(pts):
+    p = lift(6, arc(pts, 7))
+    return [(float(a), float(abs(b))) for a, b in p[:, :2]]
+
+
+BONNET_FOLDS = [_plan([(329, 236), (335, 222), (345, 211), (360, 200), (380, 189), (402, 181)]),
+                _plan([(366, 239), (375, 227), (390, 213), (410, 201), (430, 192), (464, 180.6)])]
+
+
+_rz = float(lift(27, _m([(666, 123)]))[0, 2])
+_rx = float(np.polyval(_ktf, .25))
+ditch_y = curve([_rx - .02, -.85, -.35, .11, .30], [back_y(_rz) + .012, .562, .548, .557, .580])
+
+
+def ditch(x, y, z):
+    """The dark channels along both edges of the roof."""
+    return np.where((x > _rx) & (x < roof_front(y) + .02) & (z > 1.25), np.abs(np.abs(y) - ditch_y(x)), 1.)
+
+
+def sunroof(x, y, z):
+    """The glass panel at the front of the roof; its front edge and width as traced, its length a guess."""
+    bow = x + .10 * y * y / .39
+    return np.where(z > 1.3, rbox2(y, bow + .125, .385, .285, .05), 1.)
+
+
 def recess(f, region, depth, k=.004):
     return smax(f, -np.maximum(region, -(f + depth)), k)
 
@@ -464,8 +539,12 @@ def solid(x, y, z):
         f = recess(f, np.maximum(grille_sd(y, z), front), .060, .005)
         f = recess(f, np.maximum(fog_sd(x, y, z), front), .034, .003)
         f = recess(f, np.maximum(lip_sd(y, z), front), .010, .003)
-        for q in (.17, .40):              # the two creases that run up the bonnet
-            f = f - .0030 * np.exp(-((ay - q - .06 * (1.35 - x)) / .026) ** 2) * sstep(2.10, 1.90, x) * sstep(.80, .88, z) * sstep(1.02, 1.18, x)
+        up = z > .72                      # the fine folds that run up the bonnet
+        if up.any() if np.ndim(up) else up:
+            xx, yy = np.broadcast_arrays(x, ay)
+            for line in BONNET_FOLDS:
+                d = np.sqrt(seg_dist(xx, yy, line) ** 2 + .0025 ** 2)
+                f = f - .0016 * np.exp(-d / .020) * sstep(.72, .76, z)
     if back:
         f = recess(f, tail_sd(x, y, z), .012, .003)
         f = recess(f, np.maximum(black_sd(y, z), rear), .006, .003)
@@ -473,13 +552,7 @@ def solid(x, y, z):
         f = recess(f, np.maximum(wedge_sd(x, y, z), rear), .012, .004)
     for hx, hz in CUPS:
         q = np.sqrt(((x - hx) / .056) ** 2 + ((z - hz) / .050) ** 2)
-        f = f + np.where(ay > .5, .015 * sstep(1.0, .45, q), 0)
-    # The shoulder line under the handles and the ledge that runs along the foot of the doors.
-    on = sstep(.55, .66, ay)
-    d = z - shoulder_z(x)
-    f = f + on * .0050 * sstep(1.10, .75, x) * sstep(-1.66, -1.5, x) * sstep(-.002, .010, d) * sstep(.075, .010, d)
-    d = z - ledge_z(x)
-    f = f + on * .0060 * sstep(LEDGE[0, 0], LEDGE[0, 0] - .22, x) * sstep(LEDGE[-1, 0], LEDGE[-1, 0] + .25, x) * sstep(-.002, .014, d) * sstep(.110, .014, d)
+        f = f + np.where(ay > .5, .011 * sstep(1.0, .15, q), 0)
     f = recess(f, side_cut(x, y, z, DLO), .004, .003)
     f = recess(f, screen_edge(x, y, z), .003, .003)
     f = recess(f, backlight_edge(x, y, z), .003, .003)
@@ -496,32 +569,59 @@ DOORS = {"Door FL": (FRONT_DOOR, 1), "Door FR": (FRONT_DOOR, -1),
 
 
 # The bonnet's shut line: across the nose above the grille, along the lamp, over the wing and up to the screen.
-_NX = np.linspace(568, 711, 40)
-_N = lift(9, np.c_[_NX, np.interp(_NX, [568, 590, 620, 650, 662, 670, 690, 705, 711], [232.2, 232.6, 234.5, 237.4, 238.6, 236.4, 227.0, 219.4, 216.0])])
-_L = lift(0, [(277, 201.4), (283, 198.2), (295, 195.5), (320, 191.5), (345, 188.5), (355, 185), (362, 180.4)])
+_NX = np.linspace(568, 652, 24)
+_N = lift(9, np.c_[_NX, np.interp(_NX, [568, 590, 620, 650, 662], [232.2, 232.6, 234.5, 237.4, 238.6])])
+_L = lift(6, arc([(444, 236.6), (470, 229.2), (500, 221.4), (521, 215.8)], 5))
+_W = np.r_[lift(6, arc([(527.8, 213.6), (530.6, 210.4), (536, 207.8), (548, 203), (562, 197.8)], 6)),
+           lift(0, [(300, 194.6), (320, 191.5), (345, 188.5)])][:, :2]            # two pictures, one calm line along the wing
+_wx = np.linspace(_W[0, 0], _W[:, 0].min(), 14)
+_ws = np.polyfit(_W[:, 0] - 1.4, _W[:, 1], 2)
+_L = np.r_[_L[:, :2], np.c_[_wx, np.polyval(_ws, _wx - 1.4)], lift(0, [(355, 185), (362, 180.4)])[:, :2]]
 _N[:, 0] = np.minimum.accumulate(_N[:, 0])
-_half = [(float(_N[0, 0]) + .001, 0.)] + [(float(a), float(b)) for a, b in np.r_[_N, _L][:, :2]]
+_half = [(float(_N[0, 0]) + .001, 0.)] + [(float(a), float(b)) for a, b in np.r_[_N[:, :2], _L]]
 _BONNET = _half + [(cowl_x(b) + .012, b) for b in (.62, .45, .30, .15, 0.)]
 _BONNET = np.array(_BONNET + [(a, -b) for a, b in _BONNET[::-1][1:-1]])
 BONNET_LOW = float(np.min(_N[:, 2])) - .05
 
 
+def along_skin(cut, x, y, z, reach=.09):
+    """A shut line's distance measured along the skin, and the same all the way through the panel, so the gap cuts square
+    through steep panels too instead of leaving slivers."""
+    x, y, z = (np.array(a, float) for a in np.broadcast_arrays(x, y, z))
+    d = cut(x, y, z)
+    near = (np.abs(d) < reach) & (np.abs(lower_outer(x, y, z)) < .05)
+    if not np.any(near):
+        return d
+    p = np.stack(to_skin(x[near], y[near], z[near]))
+    e = .004
+    n, g = (np.stack([fn(*(p + k[:, None])) - fn(*(p - k[:, None])) for k in np.eye(3) * e]) for fn in (skin, cut))
+    n = n / np.maximum(np.linalg.norm(n, axis=0), 1e-6)
+    g = g / (2 * e)
+    run = np.linalg.norm(g - n * np.sum(g * n, 0), axis=0)
+    d = d.copy()
+    d[near] = cut(*p) / np.clip(run, .25, 1.5)
+    return d
+
+
 def bonnet_region(x, y, z):
+    so = lower_outer(x, y, z)
     # The front edge is undercut, so the bonnet can swing up and forward off its shut line.
-    back = .34 * np.clip(-lower_outer(x, y, z), 0, .05) * sstep(1.65, 1.95, x)
+    back = .34 * np.clip(-so, 0, .05) * sstep(1.65, 1.95, x)
     low = BONNET_LOW + (.80 - BONNET_LOW) * (1 - sstep(1.65, 1.95, x))      # no scraps of the wing's inner side
+    d = along_skin(lambda a, b, c: sd_poly(a, b, _BONNET), x, y, z) + back
     # Only the panel itself: the lamp bowls beneath its edge stay with the body.
-    return np.maximum(np.maximum(sd_poly(x + back, y, _BONNET), low - z), -lower_outer(x, y, z) - .034)
+    return np.maximum(np.maximum(d, low - z), -so - .034)
 
 
 def boot_region(x, y, z):
     """The boot lid: the deck behind the rear window and the panel between the lamps."""
-    f = np.maximum(gate_sd(y, z), x - np.polyval(_kbf, y * y) + .010)
+    f = along_skin(lambda a, b, c: gate_sd(b, c), x, y, z)
+    f = np.maximum(f, x - np.polyval(_kbf, y * y) + .010)
     return np.maximum(f, -lower_outer(x, y, z) - .036)
 
 
 LIDS = {'Bonnet': bonnet_region, 'Boot': boot_region}
-LID_GAP = .0028
+LID_GAP = .0020
 
 
 def shell(x, y, z):
@@ -533,19 +633,19 @@ def shell(x, y, z):
 def body(x, y, z):
     s = shell(x, y, z)
     for outline, sign in DOORS.values():
-        s = smax(s, GAP - door_region(x, y, z, outline, sign), EDGE)
+        s = smax(s, GAP - door_region(x, y, z, outline, sign), .0022)
     for region in LIDS.values():
-        s = smax(s, LID_GAP - region(x, y, z), .006)
+        s = smax(s, LID_GAP - region(x, y, z), .0022)
     return s
 
 
 def lid(name):
-    return lambda x, y, z: smax(shell(x, y, z), LIDS[name](x, y, z) + LID_GAP, .006)
+    return lambda x, y, z: smax(shell(x, y, z), LIDS[name](x, y, z) + LID_GAP, .0022)
 
 
 def door(name):
     outline, sign = DOORS[name]
-    return lambda x, y, z: smax(shell(x, y, z), door_region(x, y, z, outline, sign) + GAP, EDGE)
+    return lambda x, y, z: smax(shell(x, y, z), door_region(x, y, z, outline, sign) + GAP, .0022)
 
 
 _SF, _SR = np.array(side_px([(265, 213), (302, 232)])), np.array(side_px([(853, 197.5), (820, 245)]))

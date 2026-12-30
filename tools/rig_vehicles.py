@@ -365,6 +365,21 @@ VEHICLES = {
         wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1']],
         sure=['The daytime lamps joined by a light bar, the triangular lamp units low in the bumper and the rear light bar that turns down at both ends are on the maker\'s pictures.'],
         guess=['The projector is the low beam, two of the small cubes are the high beam and the third is the fog lamp.', 'The pale upright at each end of the rear light bar is the indicator.']),
+    'g63': car(
+        tech='led', kelvin=5800, doors=['FL', 'FR', 'RL', 'RR'],
+        lamps=pair(lens('Head_{s}', 'Headlamp lens {s}'),
+                   lamp('HeadLow_{s}', 'Headlamp projector {s}', kind='low', lens='Head_{s}'),
+                   lamp('HeadHigh_{s}', 'Headlamp projector {s}', 'Headlamp reflectors {s}', kind='high', lens='Head_{s}'),
+                   lens('Position_{s}', 'Headlamp DRL {s}'), lamp('Position_{s}', 'Headlamp DRL {s}', kind='drl'))
+        + both('Indicator_F{s}', 'Side indicator {s}', 'indicator') + both('Indicator_S{s}', 'Mirror indicator {s}', 'indicator')
+        + pair(*tail('Tail lamp {s}', '_{s}', mat='Tail lamp'),
+               lens('Reverse_{s}', 'Tail lamp {s}', mat='Tail lamp clear'), lamp('Reverse_{s}', part('Tail lamp {s}', mat='Tail lamp clear'), kind='reverse'),
+               lens('Indicator_R{s}', 'Tail lamp {s}', mat='Tail lamp dark red'), lamp('Indicator_R{s}', part('Tail lamp {s}', mat='Tail lamp dark red'), kind='indicator'))
+        + simple('BrakeHigh', 'High stop lamp', 'brake') + pair(lamp('Plate_{s}', 'Plate lamp {s}', kind='plate'))
+        + gauges('Tachometer', 'Speedometer'),
+        wipers=[['Wiper arm 0', 'Wiper blade 0', 'Wiper pivot 0'], ['Wiper arm 1', 'Wiper blade 1', 'Wiper pivot 1']],
+        sure=['Round LED headlamps with a ring-shaped daytime lamp, indicators on top of the front wings and tail lamps at the foot of the body are on the photographs.'],
+        guess=['The dark red cell of the tail lamp is taken as the indicator and the clear cell as the reversing lamp.']),
     'bullet': bike(
         gaiter_rides=True,
         tech='filament', kelvin=2900,
